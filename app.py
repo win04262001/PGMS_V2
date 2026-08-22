@@ -28,12 +28,13 @@ from flask import Flask, render_template, request, redirect, url_for, flash, sen
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 from sqlalchemy import inspect, or_, text
+from urllib.parse import urlencode
 from models import db, Bid, RequirementDocument, PreDocument, LoginLog, BidAttachment
 
 BASE_DIR = Path(__file__).resolve().parent
 DATABASE_PATH = BASE_DIR / 'app.db'
 UPLOAD_FOLDER = BASE_DIR / 'uploads'
-ALLOWED_EXTENSIONS = {'pdf', 'doc', 'docx', 'xls', 'xlsx', 'png', 'jpg', 'jpeg', 'txt'}
+ALLOWED_EXTENSIONS = {'pdf', 'doc', 'docx', 'xls', 'xlsx', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'txt'}
 PHILGEPS_CATEGORIES = [
     'School Supplies',
     'Janitorial Supplies',
@@ -57,8 +58,157 @@ PHILGEPS_CATEGORIES = [
     'Cleaning Products',
 ]
 
+PHILIPPINE_REGIONS = [
+    'Ilocos Region',
+    'Cagayan',
+    'Central Luzon',
+    'CALABARZON',
+    'MIMAROPA',
+    'Bicol Region',
+    'Western Visayas',
+    'Central Visayas',
+    'Eastern Visayas',
+    'Zamboanga Peninsula',
+    'Northern Mindanao',
+    'Davao Region',
+    'Soccsksargen',
+    'Caraga',
+    'ARMM',
+    'Cordillera Administrative Region',
+    'National Capital Region',
+    'Metro Manila',
+    'Quezon City',
+    'Pasig',
+    'Caloocan',
+    'Makati',
+    'Taguig',
+    'Valenzuela',
+]
+
+
+def normalize_bid_status(value):
+    if value is None:
+        return None
+    text = ' '.join(str(value).strip().split())
+    if not text:
+        return None
+    lowered = text.lower()
+    if lowered in {'for canvas', 'for canvassing', 'for canvass'}:
+        return 'For Canvass'
+    return text
+
+
+def get_bid_status_options(existing_values=None):
+    defaults = [
+        'Pending',
+        'Submitted',
+        'Under Evaluation',
+        'Cancelled',
+        'For Review',
+        'Interested',
+        'For Canvass',
+        'For Checking',
+        'New',
+        'Submitting',
+        'Awarded',
+    ]
+    values = list(existing_values or [])
+    combined = defaults + values
+    normalized_values = [normalize_bid_status(value) for value in combined]
+    normalized_values = [value for value in normalized_values if value]
+    return sorted(dict.fromkeys(normalized_values), key=lambda item: item.lower())
+
+
+def get_region_options(existing_values=None):
+    """Get list of Philippine regions, combining defaults with any custom regions from database."""
+    custom_regions = list(existing_values or [])
+    combined = PHILIPPINE_REGIONS + custom_regions
+    # Remove duplicates while preserving order (case-insensitive)
+    seen = set()
+    unique_regions = []
+    for region in combined:
+        region_lower = region.lower() if region else ''
+        if region_lower not in seen and region:
+            seen.add(region_lower)
+            unique_regions.append(region)
+    return sorted(unique_regions)
+
+
 if not UPLOAD_FOLDER.exists():
     UPLOAD_FOLDER.mkdir(parents=True, exist_ok=True)
+
+
+def is_allowed_file(filename):
+    if not filename or not isinstance(filename, str):
+        return False
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+def parse_datetime_input_value(value):
+    if not value:
+        return None
+    if isinstance(value, datetime.datetime):
+        return value
+    if isinstance(value, datetime.date):
+        return datetime.datetime.combine(value, datetime.time.min)
+
+    text = str(value).strip()
+    if not text:
+        return None
+    if text.endswith('Z'):
+        text = text[:-1]
+
+    for fmt in ('%Y-%m-%dT%H:%M:%S', '%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M'):
+        try:
+            return datetime.datetime.strptime(text, fmt)
+        except ValueError:
+            continue
+
+    try:
+        return datetime.datetime.fromisoformat(text.replace('Z', '+00:00'))
+    except ValueError:
+        return None
+
+
+def group_bids_into_weeks(bids):
+    grouped = {}
+
+    def sort_key(item):
+        for attr in ('date_monitored', 'date_added', 'closing_date'):
+            value = getattr(item, attr, None)
+            if value:
+                if isinstance(value, datetime.datetime):
+                    return value
+                if isinstance(value, datetime.date):
+                    return datetime.datetime.combine(value, datetime.time.min)
+                parsed = parse_datetime_input_value(value)
+                if parsed:
+                    return parsed
+        return datetime.datetime.min
+
+    for bid in sorted(bids, key=sort_key):
+        week_start = None
+        for attr in ('date_monitored', 'date_added', 'closing_date'):
+            value = getattr(bid, attr, None)
+            if value:
+                if isinstance(value, datetime.datetime):
+                    week_start = value.date() - datetime.timedelta(days=value.weekday())
+                    break
+                if isinstance(value, datetime.date):
+                    week_start = value - datetime.timedelta(days=value.weekday())
+                    break
+                parsed = parse_datetime_input_value(value)
+                if parsed:
+                    week_start = parsed.date() - datetime.timedelta(days=parsed.weekday())
+                    break
+
+        if week_start is None:
+            week_start = datetime.date.today() - datetime.timedelta(days=datetime.date.today().weekday())
+
+        label = f'Week of {week_start:%Y-%m-%d}'
+        grouped.setdefault(label, []).append(bid)
+
+    return grouped
 
 
 def create_app():
@@ -74,7 +224,7 @@ def create_app():
     db.init_app(app)
 
     def allowed_file(filename):
-        return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+        return is_allowed_file(filename)
 
     def save_attachments(files):
         saved_names = []
@@ -109,78 +259,136 @@ def create_app():
 
     def render_summary_pdf_fpdf(bids):
         pdf = FPDF()
-        pdf.set_auto_page_break(auto=True, margin=15)
+        pdf.set_auto_page_break(auto=True, margin=12)
         pdf.add_page()
-        pdf.set_font('Helvetica', 'B', 16)
-        pdf.cell(0, 10, safe_pdf_text('Daily Bid Summary'), align='C', new_x='LMARGIN', new_y='NEXT')
-        pdf.ln(2)
-        pdf.set_font('Helvetica', '', 10)
-        pdf.cell(0, 6, safe_pdf_text(f'Generated: {datetime.datetime.utcnow():%Y-%m-%d %H:%M}'), new_x='LMARGIN', new_y='NEXT')
-        pdf.ln(10)
+        
+        # Header
+        pdf.set_font('Helvetica', 'B', 18)
+        pdf.cell(0, 12, safe_pdf_text('PGM Summary Report'), align='C', new_x='LMARGIN', new_y='NEXT')
+        pdf.set_font('Helvetica', '', 9)
+        pdf.cell(0, 5, safe_pdf_text(f'Generated: {datetime.datetime.utcnow():%Y-%m-%d %H:%M}'), align='C', new_x='LMARGIN', new_y='NEXT')
+        pdf.cell(0, 5, safe_pdf_text(f'Total records: {len(bids)}'), align='C', new_x='LMARGIN', new_y='NEXT')
+        pdf.ln(6)
 
         width = pdf.w - pdf.l_margin - pdf.r_margin
-        label_width = 28
-
+        col_width = width / 3
+        
         for bid in bids:
+            # Card border and background setup
             start_y = pdf.get_y()
-            pdf.set_font('Helvetica', 'B', 13)
-            pdf.multi_cell(width, 6, safe_pdf_text(bid.project_title or 'Untitled Bid'))
-            pdf.ln(1)
-
-            pdf.set_font('Helvetica', '', 10)
-            pdf.multi_cell(width, 5, safe_pdf_text(f'Reference: {bid.reference_number or "-"}'))
-            pdf.cell(width * 0.5, 5, safe_pdf_text(f'Entity: {bid.procuring_entity or "-"}'), ln=0)
-            pdf.cell(0, 5, safe_pdf_text(f'System: {bid.system_type or "-"}'), ln=1)
-            pdf.multi_cell(width, 5, safe_pdf_text(f'Category: {bid.category or "-"} | Region: {bid.region or "-"}'))
-            pdf.ln(4)
-
-            pdf.set_draw_color(225, 227, 235)
-            pdf.set_line_width(0.3)
+            
+            # Title Section
+            pdf.set_font('Helvetica', 'B', 12)
+            pdf.set_xy(pdf.l_margin + 3, pdf.get_y())
+            pdf.multi_cell(width - 6, 5, safe_pdf_text(bid.project_title or 'Untitled Bid'), align='L')
+            
+            # Reference line
+            pdf.set_font('Helvetica', '', 8)
+            ref_line = f"Ref: {bid.reference_number or '-'} | {bid.system_type or '-'} | {bid.category or '-'}"
+            pdf.set_xy(pdf.l_margin + 3, pdf.get_y())
+            pdf.cell(0, 4, safe_pdf_text(ref_line), new_x='LMARGIN', new_y='NEXT')
+            pdf.ln(3)
+            
+            # Info Row 1: Reference | Entity | ABC
+            pdf.set_font('Helvetica', 'B', 7)
+            pdf.set_xy(pdf.l_margin + 3, pdf.get_y())
+            pdf.cell(col_width - 3, 4, safe_pdf_text('REFERENCE ID'), border=0, align='L')
+            pdf.set_x(pdf.l_margin + col_width)
+            pdf.cell(col_width - 3, 4, safe_pdf_text('PROCURING ENTITY'), border=0, align='L')
+            pdf.set_x(pdf.l_margin + 2*col_width)
+            pdf.cell(col_width - 3, 4, safe_pdf_text('ABC'), border=0, align='L', new_x='LMARGIN', new_y='NEXT')
+            
+            pdf.set_font('Helvetica', '', 9)
+            pdf.set_xy(pdf.l_margin + 3, pdf.get_y())
+            pdf.cell(col_width - 3, 5, safe_pdf_text(bid.reference_number or '-'), border=0, align='L')
+            pdf.set_x(pdf.l_margin + col_width)
+            pdf.cell(col_width - 3, 5, safe_pdf_text(bid.procuring_entity or '-')[:30], border=0, align='L')
+            pdf.set_x(pdf.l_margin + 2*col_width)
+            abc_text = f"PHP {bid.abc_value:,.2f}" if bid.abc_value is not None else '-'
+            pdf.cell(col_width - 3, 5, safe_pdf_text(abc_text), border=0, align='L', new_x='LMARGIN', new_y='NEXT')
+            pdf.ln(2)
+            
+            # Info Row 2: Category | System | Location
+            pdf.set_font('Helvetica', 'B', 7)
+            pdf.set_xy(pdf.l_margin + 3, pdf.get_y())
+            pdf.cell(col_width - 3, 4, safe_pdf_text('CATEGORY'), border=0, align='L')
+            pdf.set_x(pdf.l_margin + col_width)
+            pdf.cell(col_width - 3, 4, safe_pdf_text('SYSTEM'), border=0, align='L')
+            pdf.set_x(pdf.l_margin + 2*col_width)
+            pdf.cell(col_width - 3, 4, safe_pdf_text('LOCATION'), border=0, align='L', new_x='LMARGIN', new_y='NEXT')
+            
+            pdf.set_font('Helvetica', '', 9)
+            pdf.set_xy(pdf.l_margin + 3, pdf.get_y())
+            pdf.cell(col_width - 3, 5, safe_pdf_text(bid.category or '-'), border=0, align='L')
+            pdf.set_x(pdf.l_margin + col_width)
+            pdf.cell(col_width - 3, 5, safe_pdf_text(bid.system_type or '-'), border=0, align='L')
+            pdf.set_x(pdf.l_margin + 2*col_width)
+            pdf.cell(col_width - 3, 5, safe_pdf_text(bid.delivery_location or bid.province or '-'), border=0, align='L', new_x='LMARGIN', new_y='NEXT')
+            pdf.ln(2)
+            
+            # Separator line
+            pdf.set_draw_color(200, 200, 200)
+            pdf.set_line_width(0.2)
             current_y = pdf.get_y()
-            pdf.line(pdf.l_margin, current_y, pdf.l_margin + width, current_y)
-            pdf.ln(6)
-
-            pdf.set_font('Helvetica', 'B', 10)
-            pdf.cell(label_width, 5, safe_pdf_text('ABC:'), ln=0)
-            pdf.set_font('Helvetica', '', 10)
-            pdf.cell(0, 5, safe_pdf_text(f'PHP {bid.abc_value:,.2f}' if bid.abc_value is not None else '-'), ln=1)
-
-            pdf.set_font('Helvetica', 'B', 10)
-            pdf.cell(label_width, 5, safe_pdf_text('Type:'), ln=0)
-            pdf.set_font('Helvetica', '', 10)
-            pdf.cell(0, 5, safe_pdf_text(bid.procurement_mode or '-'), ln=1)
-
-            pdf.set_font('Helvetica', 'B', 10)
-            pdf.cell(label_width, 5, safe_pdf_text('Location:'), ln=0)
-            pdf.set_font('Helvetica', '', 10)
-            pdf.cell(0, 5, safe_pdf_text(bid.delivery_location or '-'), ln=1)
-
-            pdf.set_font('Helvetica', 'B', 10)
-            pdf.cell(label_width, 5, safe_pdf_text('Deadline:'), ln=0)
-            pdf.set_font('Helvetica', '', 10)
-            pdf.cell(0, 5, safe_pdf_text(f'{bid.closing_date.strftime("%Y-%m-%d") if bid.closing_date else "-"}{" " + bid.closing_time if bid.closing_time else ""}'), ln=1)
-
-            pdf.set_font('Helvetica', 'B', 10)
-            pdf.cell(label_width, 5, safe_pdf_text('Status:'), ln=0)
+            pdf.line(pdf.l_margin + 2, current_y, pdf.l_margin + width - 2, current_y)
+            pdf.ln(3)
+            
+            # Details Grid: Type | Region | Deadline | Result
+            col2_width = width / 2
+            
+            pdf.set_font('Helvetica', 'B', 7)
+            pdf.set_xy(pdf.l_margin + 3, pdf.get_y())
+            pdf.cell(col2_width - 3, 4, safe_pdf_text('PROCUREMENT TYPE'), border=0, align='L')
+            pdf.set_x(pdf.l_margin + col2_width)
+            pdf.cell(col2_width - 3, 4, safe_pdf_text('DEADLINE'), border=0, align='L', new_x='LMARGIN', new_y='NEXT')
+            
+            pdf.set_font('Helvetica', '', 9)
+            pdf.set_xy(pdf.l_margin + 3, pdf.get_y())
+            pdf.cell(col2_width - 3, 5, safe_pdf_text(bid.procurement_mode or '-'), border=0, align='L')
+            pdf.set_x(pdf.l_margin + col2_width)
+            deadline_text = f"{bid.closing_date.strftime('%Y-%m-%d') if bid.closing_date else '-'}"
+            if bid.closing_time:
+                deadline_text += f" {bid.closing_time}"
+            pdf.cell(col2_width - 3, 5, safe_pdf_text(deadline_text), border=0, align='L', new_x='LMARGIN', new_y='NEXT')
+            pdf.ln(2)
+            
+            # Status and Priority
+            pdf.set_font('Helvetica', 'B', 7)
+            pdf.set_xy(pdf.l_margin + 3, pdf.get_y())
+            pdf.cell(col2_width - 3, 4, safe_pdf_text('STATUS'), border=0, align='L')
+            pdf.set_x(pdf.l_margin + col2_width)
+            pdf.cell(col2_width - 3, 4, safe_pdf_text('PRIORITY'), border=0, align='L', new_x='LMARGIN', new_y='NEXT')
+            
+            pdf.set_font('Helvetica', 'B', 9)
             status_text = bid.status or '-'
             normalized_status = status_text.strip().lower()
             if normalized_status == 'new':
                 pdf.set_text_color(22, 101, 52)
-            elif normalized_status in ('pending', 'open'):
-                pdf.set_text_color(234, 88, 12)
-            elif normalized_status in ('awarded', 'closed', 'completed'):
-                pdf.set_text_color(220, 38, 38)
+            elif normalized_status in ('for canvass', 'for canvas', 'pending'):
+                pdf.set_text_color(14, 165, 233)
+            elif normalized_status in ('under evaluation',):
+                pdf.set_text_color(245, 158, 11)
+            elif normalized_status in ('awarded', 'submitted', 'closed', 'completed'):
+                pdf.set_text_color(139, 92, 246)
+            elif normalized_status == 'cancelled':
+                pdf.set_text_color(107, 114, 128)
             else:
                 pdf.set_text_color(51, 65, 85)
-            pdf.set_font('Helvetica', '', 10)
-            pdf.cell(0, 5, safe_pdf_text(status_text), ln=1)
+            
+            pdf.set_xy(pdf.l_margin + 3, pdf.get_y())
+            pdf.cell(col2_width - 3, 5, safe_pdf_text(status_text), border=0, align='L')
             pdf.set_text_color(0, 0, 0)
-
+            pdf.set_x(pdf.l_margin + col2_width)
+            pdf.set_font('Helvetica', '', 9)
+            pdf.cell(col2_width - 3, 5, safe_pdf_text(bid.priority_level or 'Normal'), border=0, align='L', new_x='LMARGIN', new_y='NEXT')
+            
+            # Card border
             end_y = pdf.get_y()
-            pdf.set_draw_color(225, 227, 235)
-            pdf.set_line_width(0.6)
-            pdf.rect(pdf.l_margin - 1, start_y - 1, width + 2, end_y - start_y + 2)
-            pdf.ln(10)
+            pdf.set_draw_color(200, 200, 200)
+            pdf.set_line_width(0.5)
+            pdf.rect(pdf.l_margin, start_y - 2, width, end_y - start_y + 4)
+            pdf.ln(6)
+        
         return bytes(pdf.output(dest='S'))
 
     def login_required(view):
@@ -206,6 +414,7 @@ def create_app():
             'delivery_location': bid.delivery_location or '',
             'contact_person': bid.contact_person or '',
             'abc_value': bid.abc_value if bid.abc_value is not None else '',
+            'trade_agreement': bid.trade_agreement or '',
             'procurement_mode': bid.procurement_mode or '',
             'date_created': bid.date_created.strftime('%Y-%m-%dT%H:%M') if bid.date_created else '',
             'closing_date': bid.closing_date.strftime('%Y-%m-%d') if bid.closing_date else '',
@@ -240,12 +449,7 @@ def create_app():
             return None
 
     def parse_datetime_input(value):
-        if not value:
-            return None
-        try:
-            return datetime.datetime.strptime(value, '%Y-%m-%dT%H:%M')
-        except ValueError:
-            return None
+        return parse_datetime_input_value(value)
 
     def ensure_db_schema():
         inspector = inspect(db.engine)
@@ -280,6 +484,9 @@ def create_app():
             if 'date_created' not in columns:
                 with db.engine.begin() as conn:
                     conn.execute(text('ALTER TABLE bids ADD COLUMN date_created DATETIME'))
+            if 'trade_agreement' not in columns:
+                with db.engine.begin() as conn:
+                    conn.execute(text('ALTER TABLE bids ADD COLUMN trade_agreement VARCHAR(255)'))
         if 'requirements' in inspector.get_table_names():
             requirement_columns = [column['name'] for column in inspector.get_columns('requirements')]
         else:
@@ -291,6 +498,10 @@ def create_app():
         if 'login_logs' not in inspector.get_table_names():
             with db.engine.begin() as conn:
                 conn.execute(text('CREATE TABLE login_logs (id INTEGER PRIMARY KEY, username VARCHAR(128) NOT NULL, action VARCHAR(32) NOT NULL, ip_address VARCHAR(64), user_agent TEXT, timestamp DATETIME NOT NULL)'))
+
+        if 'bids' in inspector.get_table_names():
+            with db.engine.begin() as conn:
+                conn.execute(text("UPDATE bids SET status = 'For Canvass' WHERE status IN ('For Canvas', 'For Canvassing', 'for canvas', 'for canvass', 'for canvassing')"))
 
     with app.app_context():
         ensure_db_schema()
@@ -331,16 +542,92 @@ def create_app():
         today = datetime.date.today()
         next_week = today + datetime.timedelta(days=7)
 
-        total_bids = Bid.query.count()
+        date_from = parse_date_input(request.args.get('date_from', '').strip())
+        date_to = parse_date_input(request.args.get('date_to', '').strip())
+        selected_date = parse_date_input(request.args.get('selected_date', '').strip())
+
+        if selected_date:
+            start_date = selected_date
+            end_date = selected_date
+            chart_range_label = selected_date.strftime('%b %d, %Y')
+            filter_active = True
+        elif date_from or date_to:
+            if date_from and date_to:
+                start_date = min(date_from, date_to)
+                end_date = max(date_from, date_to)
+            elif date_from:
+                start_date = date_from
+                end_date = date_from
+            else:
+                start_date = date_to
+                end_date = date_to
+            chart_range_label = f"{start_date:%b %d, %Y} - {end_date:%b %d, %Y}" if start_date != end_date else start_date.strftime('%b %d, %Y')
+            filter_active = True
+        else:
+            start_date = today - datetime.timedelta(days=13)
+            end_date = today
+            chart_range_label = 'Last 14 Days'
+            filter_active = False
+
+        dates = [(start_date + datetime.timedelta(days=i)) for i in range((end_date - start_date).days + 1)]
+        date_counts = {date: 0 for date in dates}
+
+        chart_bid_query = Bid.query.filter(
+            or_(
+                Bid.date_added.between(start_date, end_date),
+                Bid.date_monitored.between(start_date, end_date),
+            )
+        )
+
+        recent_chart_bids = chart_bid_query.all()
+        for bid in recent_chart_bids:
+            matching_dates = [
+                bid_date
+                for bid_date in (bid.date_added, bid.date_monitored)
+                if bid_date and start_date <= bid_date <= end_date
+            ]
+            if matching_dates:
+                bid_date = matching_dates[0]
+                date_counts[bid_date] = date_counts.get(bid_date, 0) + 1
+
+        trend_labels = [date.strftime('%b %d') for date in dates]
+        trend_values = [date_counts.get(date, 0) for date in dates]
+
+        dashboard_bid_query = chart_bid_query if filter_active else Bid.query
+
+        total_bids = dashboard_bid_query.count()
         total_requirements = RequirementDocument.query.count()
-        open_bids = Bid.query.filter(Bid.status.in_(['Pending', 'Submitted', 'Under Evaluation', 'Cancelled', 'For Review', 'Interested', 'For Canvas', 'New', 'Submitting'])).count()
-        closing_soon = Bid.query.filter(Bid.closing_date.isnot(None), Bid.closing_date >= today, Bid.closing_date <= next_week).count()
-        with_attachments = Bid.query.filter(Bid.attachments.isnot(None), Bid.attachments != '').count()
+        open_statuses = get_bid_status_options(['Pending', 'Submitted', 'Under Evaluation', 'Cancelled', 'For Review', 'Interested', 'For Canvass', 'New', 'Submitting'])
+        open_bids = dashboard_bid_query.filter(
+            or_(
+                Bid.status.in_(open_statuses),
+                Bid.status.ilike('for canvas%'),
+                Bid.status.ilike('for canvass%'),
+                Bid.status.ilike('for canvassing%'),
+            )
+        ).count()
+        closing_soon_query = dashboard_bid_query
+        if filter_active:
+            closing_soon_query = closing_soon_query.filter(Bid.closing_date >= start_date, Bid.closing_date <= end_date)
+        else:
+            closing_soon_query = closing_soon_query.filter(Bid.closing_date >= today, Bid.closing_date <= next_week)
+        closing_soon = closing_soon_query.filter(Bid.closing_date.isnot(None)).count()
+        with_attachments = dashboard_bid_query.filter(Bid.attachments.isnot(None), Bid.attachments != '').count()
 
-        status_counts = dict(db.session.query(Bid.status, db.func.count(Bid.id)).group_by(Bid.status).all())
-        priority_counts = dict(db.session.query(Bid.priority_level, db.func.count(Bid.id)).group_by(Bid.priority_level).all())
+        status_counts = dict(dashboard_bid_query.with_entities(Bid.status, db.func.count(Bid.id)).group_by(Bid.status).all())
+        priority_counts = dict(dashboard_bid_query.with_entities(Bid.priority_level, db.func.count(Bid.id)).group_by(Bid.priority_level).all())
 
-        recent_bids = Bid.query.order_by(Bid.date_monitored.desc().nullslast(), Bid.closing_date.asc().nullslast()).limit(5).all()
+        recent_bids = dashboard_bid_query.order_by(Bid.date_monitored.desc().nullslast(), Bid.closing_date.asc().nullslast()).limit(5).all()
+
+        category_counts = dict(
+            dashboard_bid_query.with_entities(Bid.category, db.func.count(Bid.id))
+            .filter(Bid.category.isnot(None), Bid.category != '')
+            .group_by(Bid.category)
+            .order_by(db.func.count(Bid.id).desc())
+            .all()
+        )
+        category_labels = list(category_counts.keys())
+        category_values = list(category_counts.values())
 
         return render_template(
             'dashboard.html',
@@ -352,6 +639,15 @@ def create_app():
             status_counts=status_counts,
             priority_counts=priority_counts,
             recent_bids=recent_bids,
+            trend_labels=trend_labels,
+            trend_values=trend_values,
+            category_labels=category_labels,
+            category_values=category_values,
+            filter_active=filter_active,
+            chart_range_label=chart_range_label,
+            date_from=request.args.get('date_from', ''),
+            date_to=request.args.get('date_to', ''),
+            selected_date=request.args.get('selected_date', ''),
         )
 
     @app.route('/login', methods=['GET', 'POST'])
@@ -416,9 +712,10 @@ def create_app():
     @app.route('/bid-monitoring/new', methods=['GET', 'POST'])
     @login_required
     def bid_new():
-        statuses = ['Pending', 'Submitted', 'Under Evaluation', 'Cancelled', 'For Review', 'Interested', 'For Canvas', 'New', 'Submitting', 'Awarded']
+        statuses = get_bid_status_options(['Pending', 'Submitted', 'Under Evaluation', 'Cancelled', 'For Review', 'Interested', 'For Canvass', 'For Checking', 'New', 'Submitting', 'Awarded'])
         priorities = ['Low', 'Medium', 'High', 'Urgent']
-        regions = [row[0] for row in db.session.query(Bid.region).distinct().order_by(Bid.region).all() if row[0]]
+        db_regions = [row[0] for row in db.session.query(Bid.region).distinct().order_by(Bid.region).all() if row[0]]
+        regions = get_region_options(db_regions)
         db_categories = [row[0] for row in db.session.query(Bid.category).distinct().order_by(Bid.category).all() if row[0]]
         categories = resolve_categories(db_categories)
 
@@ -430,7 +727,7 @@ def create_app():
                 flash('Reference number is required.', 'danger')
             else:
                 closing_date = parse_date_input(form_data.get('closing_date'))
-                status_value = form_data.get('status', '').strip() or None
+                status_value = normalize_bid_status(form_data.get('status', '').strip() or None)
                 submitted_date = parse_date_input(form_data.get('date_submitted'))
                 if status_value == 'Submitted' and not submitted_date:
                     submitted_date = datetime.date.today()
@@ -457,6 +754,7 @@ def create_app():
                     abc_value=parse_float_input(form_data.get('abc_value')),
                     delivery_location=form_data.get('delivery_location', '').strip() or None,
                     contact_person=form_data.get('contact_person', '').strip() or None,
+                    trade_agreement=form_data.get('trade_agreement', '').strip() or None,
                     procurement_mode=form_data.get('procurement_mode', '').strip() or None,
                     date_created=parse_datetime_input(form_data.get('date_created')),
                     closing_date=closing_date,
@@ -501,9 +799,10 @@ def create_app():
     @login_required
     def bid_edit(bid_id):
         bid = Bid.query.get_or_404(bid_id)
-        statuses = ['Pending', 'Submitted', 'Under Evaluation', 'Cancelled', 'For Review', 'Interested', 'For Canvas', 'New', 'Submitting', 'Awarded']
+        statuses = get_bid_status_options(['Pending', 'Submitted', 'Under Evaluation', 'Cancelled', 'For Review', 'Interested', 'For Canvass', 'For Checking', 'New', 'Submitting', 'Awarded'])
         priorities = ['Low', 'Medium', 'High', 'Urgent']
-        regions = [row[0] for row in db.session.query(Bid.region).distinct().order_by(Bid.region).all() if row[0]]
+        db_regions = [row[0] for row in db.session.query(Bid.region).distinct().order_by(Bid.region).all() if row[0]]
+        regions = get_region_options(db_regions)
         db_categories = [row[0] for row in db.session.query(Bid.category).distinct().order_by(Bid.category).all() if row[0]]
         categories = resolve_categories(db_categories)
 
@@ -519,7 +818,7 @@ def create_app():
                     flash('Another bid already uses that reference number.', 'danger')
                 else:
                     closing_date = parse_date_input(form_data.get('closing_date'))
-                    status_value = form_data.get('status', '').strip() or None
+                    status_value = normalize_bid_status(form_data.get('status', '').strip() or None)
                     submitted_date = parse_date_input(form_data.get('date_submitted'))
                     if status_value == 'Submitted' and not submitted_date:
                         submitted_date = datetime.date.today()
@@ -545,6 +844,7 @@ def create_app():
                     bid.abc_value = parse_float_input(form_data.get('abc_value'))
                     bid.delivery_location = form_data.get('delivery_location', '').strip() or None
                     bid.contact_person = form_data.get('contact_person', '').strip() or None
+                    bid.trade_agreement = form_data.get('trade_agreement', '').strip() or None
                     bid.procurement_mode = form_data.get('procurement_mode', '').strip() or None
                     bid.date_created = parse_datetime_input(form_data.get('date_created'))
                     bid.closing_date = closing_date
@@ -747,6 +1047,40 @@ def create_app():
                 )
             )
 
+        week_filter = args.get('week', '', type=str).strip()
+        if week_filter:
+            try:
+                year_text, week_text = week_filter.split('-W', 1)
+                year = int(year_text)
+                week = int(week_text)
+                week_start = datetime.date.fromisocalendar(year, week, 1)
+                week_end = week_start + datetime.timedelta(days=6)
+                query = query.filter(
+                    or_(
+                        Bid.date_monitored.between(week_start, week_end),
+                        Bid.date_added.between(week_start, week_end),
+                        Bid.closing_date.between(week_start, week_end),
+                    )
+                )
+            except ValueError:
+                pass
+
+        date_from_filter = args.get('date_from', '', type=str).strip()
+        if date_from_filter:
+            try:
+                df = datetime.datetime.strptime(date_from_filter, '%Y-%m-%d').date()
+                query = query.filter(Bid.date_added >= df)
+            except ValueError:
+                pass
+
+        date_to_filter = args.get('date_to', '', type=str).strip()
+        if date_to_filter:
+            try:
+                dt = datetime.datetime.strptime(date_to_filter, '%Y-%m-%d').date()
+                query = query.filter(Bid.date_added <= dt)
+            except ValueError:
+                pass
+
         date_added_filter = args.get('date_added', '', type=str).strip()
         if date_added_filter:
             try:
@@ -763,7 +1097,7 @@ def create_app():
             except ValueError:
                 pass
 
-        status_filter = args.get('status', '', type=str).strip()
+        status_filter = normalize_bid_status(args.get('status', '', type=str).strip())
         if status_filter:
             query = query.filter(Bid.status == status_filter)
 
@@ -783,6 +1117,17 @@ def create_app():
         if system_type_filter:
             query = query.filter(Bid.system_type == system_type_filter)
 
+        result_filter = args.get('result', '', type=str).strip()
+        if result_filter:
+            query = query.filter(Bid.result == result_filter)
+
+        # Handle exclude parameter - filter out excluded bids
+        exclude_filter = args.get('exclude', '', type=str).strip()
+        if exclude_filter:
+            excluded_ids = [int(bid_id) for bid_id in exclude_filter.split(',') if bid_id.strip().isdigit()]
+            if excluded_ids:
+                query = query.filter(Bid.id.notin_(excluded_ids))
+
         return query
 
     @app.route('/reports/summary')
@@ -790,14 +1135,20 @@ def create_app():
     def reports_summary():
         query = build_bid_query_from_args(request.args)
         bids = query.order_by(Bid.date_monitored.desc().nullslast(), Bid.closing_date.asc().nullslast()).all()
-        # gather filter option lists
-        statuses = [s[0] for s in db.session.query(Bid.status).distinct().order_by(Bid.status).all() if s[0]]
-        regions = [r[0] for r in db.session.query(Bid.region).distinct().order_by(Bid.region).all() if r[0]]
+        report_type = request.args.get('frequency', 'daily').strip().lower()
+        if report_type not in {'daily', 'weekly'}:
+            report_type = 'daily'
+        grouped_weeks = group_bids_into_weeks(bids) if report_type == 'weekly' else None
+
+        statuses = get_bid_status_options([s[0] for s in db.session.query(Bid.status).distinct().order_by(Bid.status).all() if s[0]])
+        db_regions = [r[0] for r in db.session.query(Bid.region).distinct().order_by(Bid.region).all() if r[0]]
+        regions = get_region_options(db_regions)
         categories = [c[0] for c in db.session.query(Bid.category).distinct().order_by(Bid.category).all() if c[0]]
         system_types = [t[0] for t in db.session.query(Bid.system_type).distinct().order_by(Bid.system_type).all() if t[0]]
         priorities = [p[0] for p in db.session.query(Bid.priority_level).distinct().order_by(Bid.priority_level).all() if p[0]]
         canvassing_statuses = [c[0] for c in db.session.query(Bid.canvassing_status).distinct().order_by(Bid.canvassing_status).all() if c[0]]
-        return render_template('summary_report.html', bids=bids, filters=request.args, generated_at=datetime.datetime.utcnow(), statuses=statuses, regions=regions, categories=categories, system_types=system_types, priorities=priorities, canvassing_statuses=canvassing_statuses)
+        results = [r[0] for r in db.session.query(Bid.result).distinct().order_by(Bid.result).all() if r[0]]
+        return render_template('summary_report.html', bids=bids, filters=request.args, generated_at=datetime.datetime.utcnow(), statuses=statuses, regions=regions, categories=categories, system_types=system_types, priorities=priorities, canvassing_statuses=canvassing_statuses, results=results, report_type=report_type, grouped_weeks=grouped_weeks)
 
     @app.route('/reports/summary/download_csv')
     @login_required
@@ -935,15 +1286,19 @@ def create_app():
     @login_required
     def bid_monitoring():
         search = request.args.get('search', '', type=str).strip()
+        date_from_filter = request.args.get('date_from', '', type=str).strip()
+        date_to_filter = request.args.get('date_to', '', type=str).strip()
         date_added_filter = request.args.get('date_added', '', type=str).strip()
         closing_date_filter = request.args.get('closing_date', '', type=str).strip()
-        status_filter = request.args.get('status', '', type=str).strip()
+        status_filter = normalize_bid_status(request.args.get('status', '', type=str).strip())
+        result_filter = request.args.get('result', '', type=str).strip()
         region_filter = request.args.get('region', '', type=str).strip()
         category_filter = request.args.get('category', '', type=str).strip()
         priority_filter = request.args.get('priority', '', type=str).strip()
         system_type_filter = request.args.get('system_type', '', type=str).strip()
         closing_soon_filter = request.args.get('closing_soon', '', type=str).strip()
         rfq_source_filter = request.args.get('rfq_source', '', type=str).strip()
+        exclude_filter = request.args.get('exclude', '', type=str).strip()
 
         query = Bid.query
 
@@ -959,6 +1314,16 @@ def create_app():
             )
 
         canvassing_filter = request.args.get('canvassing_status', '', type=str).strip()
+
+        if date_from_filter:
+            parsed = parse_date_input(date_from_filter)
+            if parsed:
+                query = query.filter(Bid.date_added >= parsed)
+
+        if date_to_filter:
+            parsed = parse_date_input(date_to_filter)
+            if parsed:
+                query = query.filter(Bid.date_added <= parsed)
 
         # apply specific date_added filter (exact date)
         if date_added_filter:
@@ -976,6 +1341,8 @@ def create_app():
 
         if status_filter:
             query = query.filter(Bid.status == status_filter)
+        if result_filter:
+            query = query.filter(Bid.result == result_filter)
         if region_filter:
             query = query.filter(Bid.region == region_filter)
         if category_filter:
@@ -998,29 +1365,47 @@ def create_app():
                 Bid.status != 'Cancelled',
             )
 
+        # Handle exclude parameter - filter out excluded bids
+        if exclude_filter:
+            excluded_ids = [int(bid_id) for bid_id in exclude_filter.split(',') if bid_id.strip().isdigit()]
+            if excluded_ids:
+                query = query.filter(Bid.id.notin_(excluded_ids))
+
         page = request.args.get('page', 1, type=int)
         pagination = query.order_by(Bid.date_monitored.desc().nullslast(), Bid.reference_number.asc()).paginate(
             page=page, per_page=25, error_out=False
         )
 
-        statuses = [row[0] for row in db.session.query(Bid.status).distinct().order_by(Bid.status).all() if row[0]]
-        regions = [row[0] for row in db.session.query(Bid.region).distinct().order_by(Bid.region).all() if row[0]]
+        statuses = get_bid_status_options([row[0] for row in db.session.query(Bid.status).distinct().order_by(Bid.status).all() if row[0]])
+        db_regions = [row[0] for row in db.session.query(Bid.region).distinct().order_by(Bid.region).all() if row[0]]
+        regions = get_region_options(db_regions)
         db_categories = [row[0] for row in db.session.query(Bid.category).distinct().order_by(Bid.category).all() if row[0]]
         categories = resolve_categories(db_categories)
         priorities = [row[0] for row in db.session.query(Bid.priority_level).distinct().order_by(Bid.priority_level).all() if row[0]]
         canvassing_statuses = [row[0] for row in db.session.query(Bid.canvassing_status).distinct().order_by(Bid.canvassing_status).all() if row[0]]
+        results = [row[0] for row in db.session.query(Bid.result).distinct().order_by(Bid.result).all() if row[0]]
 
         system_types = [row[0] for row in db.session.query(Bid.system_type).distinct().order_by(Bid.system_type).all() if row[0]]
+
+        pagination_query = request.args.to_dict(flat=False)
+        def pagination_url(page_number):
+            params = dict(pagination_query)
+            params['page'] = [page_number]
+            return url_for('bid_monitoring') + ('?' + urlencode(params, doseq=True))
 
         return render_template(
             'bid_monitoring.html',
             bids=pagination.items,
             pagination=pagination,
+            pagination_url=pagination_url,
             filters={
                 'search': search,
+                'date_from': date_from_filter,
+                'date_to': date_to_filter,
                 'date_added': date_added_filter,
                 'closing_date': closing_date_filter,
                 'status': status_filter,
+                'result': result_filter,
                 'region': region_filter,
                 'category': category_filter,
                 'priority': priority_filter,
@@ -1028,12 +1413,14 @@ def create_app():
                 'canvassing_status': canvassing_filter,
                 'closing_soon': closing_soon_filter,
                 'rfq_source': rfq_source_filter,
+                'exclude': exclude_filter,
             },
             statuses=statuses,
             regions=regions,
             categories=categories,
             priorities=priorities,
             canvassing_statuses=canvassing_statuses,
+            results=results,
             system_types=system_types,
         )
 

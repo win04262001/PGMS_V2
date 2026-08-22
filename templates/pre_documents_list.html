@@ -66,7 +66,7 @@
   }
 
   .container {
-    max-width: 1200px;
+    max-width: 1400px;
     margin: 0 auto;
     padding: 0 1.5rem 2rem;
   }
@@ -97,18 +97,62 @@
   }
 
   th {
-    padding: 1rem;
+    padding: 0.6rem 0.6rem;
     text-align: left;
     font-weight: 600;
     color: #4a5568;
-    font-size: 0.875rem;
+    font-size: 0.825rem;
     text-transform: uppercase;
     letter-spacing: 0.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   td {
-    padding: 1rem;
+    padding: 0.55rem 0.6rem;
     border-bottom: 1px solid #e2e8f0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Prefer a single-line layout; allow horizontal scrolling when columns overflow */
+  .table {
+    width: 100%;
+    min-width: 980px;
+    table-layout: auto;
+  }
+  .table-responsive { overflow-x: auto; }
+  /* Column width hints to keep common fields readable on one line */
+  thead th:nth-child(1), tbody td:nth-child(1) { width: 24%; }
+  thead th:nth-child(2), tbody td:nth-child(2) { width: 12%; }
+  thead th:nth-child(3), tbody td:nth-child(3) { width: 38%; }
+  thead th:nth-child(4), tbody td:nth-child(4) { width: 14%; }
+  thead th:nth-child(5), tbody td:nth-child(5) { width: 12%; }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: flex-end;
+    align-items: center;
+    white-space: nowrap;
+  }
+
+  td.actions {
+    overflow: visible;
+  }
+
+  .actions > * {
+    flex: none;
+  }
+
+  .btn-sm {
+    padding: 0.5rem 0.875rem;
+    font-size: 0.85rem;
+    min-width: 98px;
+    white-space: nowrap;
   }
 
   tbody tr {
@@ -261,7 +305,7 @@
               <td class="description-cell">{{ doc.description or '-' }}</td>
               <td class="date-cell">{{ doc.upload_date.strftime('%Y-%m-%d %H:%M') }}</td>
               <td class="actions">
-                <a href="{{ url_for('pre_document_view', filename=doc.filename) }}" target="_blank" class="btn btn-sm btn-outline-primary">View</a>
+                <a href="{{ url_for('pre_document_detail', doc_id=doc.id) }}" class="btn btn-sm btn-outline-primary">View</a>
                 <a href="{{ url_for('pre_document_download', filename=doc.filename) }}" class="btn btn-sm btn-outline-secondary">Download</a>
                 <form method="post" action="{{ url_for('pre_document_delete', doc_id=doc.id) }}" style="display: inline;" onsubmit="return confirm('Delete this pre-document?');">
                   <button type="submit" class="btn btn-sm btn-danger">Delete</button>

@@ -1,20 +1,31 @@
 {% extends 'base.html' %}
 {% block content %}
 <style>
+  /* Keep the edit form's existing fields and backend contract; only restyle the document presentation. */
+  .edit-bid-modal .modal-content { border-radius: 0; border: 0; overflow: hidden; background: #fff; }
+  .edit-bid-modal .modal-header { background: #fff !important; color: #17212b !important; border-top: 8px solid #2867a3 !important; border-bottom: 1px solid rgba(23,33,43,.16) !important; }
+  .edit-bid-modal .form-section-title { color: #2867a3; border-bottom-color: rgba(23,33,43,.16); }
+  .edit-bid-modal .form-control, .edit-bid-modal .form-select { border-radius: 2px; border-color: rgba(23,33,43,.34); }
+  .edit-bid-modal .panel-section { border-color: rgba(23,33,43,.16); }
+</style>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
   :root {
-    --primary: #2563eb;
-    --primary-dark: #1e40af;
-    --secondary: #f3f4f6;
-    --border: #e5e7eb;
-    --text-primary: #111827;
-    --text-secondary: #6b7280;
-    --success: #10b981;
-    --danger: #ef4444;
+    --primary: var(--primary-color);
+    --secondary: var(--surface-alt);
+    --border: var(--border-color);
+    --text-primary: var(--text-dark);
+    --text-secondary: var(--text-light);
+    --success: var(--success-color);
+    --danger: var(--danger-color);
+    --gold: var(--accent-color);
+    --gold-light: var(--accent-light);
   }
 
   body {
-    background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: var(--bg-light);
+    font-family: var(--font-body);
     color: var(--text-primary);
   }
 
@@ -24,19 +35,21 @@
     gap: 0.5rem;
     margin-bottom: 2rem;
     padding: 0.75rem 1rem;
-    background: white;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 0.5rem;
     color: var(--text-secondary);
     text-decoration: none;
-    font-size: 0.95rem;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 0.9rem;
     transition: all 0.2s;
   }
 
   .back-link:hover {
     background: var(--secondary);
-    color: var(--text-primary);
-    border-color: var(--primary);
+    color: var(--primary);
+    border-color: var(--gold);
   }
 
   .page-header {
@@ -44,28 +57,30 @@
   }
 
   .page-title {
+    font-family: 'Source Serif 4', serif;
     font-size: 2rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--text-primary);
     margin: 0;
   }
 
   .page-subtitle {
+    font-family: 'Inter', sans-serif;
     font-size: 0.95rem;
     color: var(--text-secondary);
     margin-top: 0.5rem;
   }
 
   .form-card {
-    background: white;
-    border-radius: 1.5rem;
-    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.08);
-    border: 1px solid #e2e8f0;
+    background: var(--surface);
+    border-radius: 1.25rem;
+    box-shadow: 0 24px 60px rgba(11, 31, 59, 0.1);
+    border: 1px solid var(--border);
     overflow: hidden;
   }
 
   .form-header {
-    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    background: linear-gradient(165deg, var(--primary-color) 0%, var(--primary-dark) 55%, var(--primary-darker) 100%);
     padding: 1.75rem 2rem;
     color: white;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -73,13 +88,15 @@
 
   .form-header h2 {
     margin: 0;
+    font-family: 'Source Serif 4', serif;
     font-size: 1.75rem;
-    letter-spacing: -0.02em;
+    font-weight: 600;
+    letter-spacing: 0;
   }
 
   .form-body {
     padding: 2rem;
-    background: #f8fafc;
+    background: var(--surface-alt);
   }
 
   .form-header h2 {
@@ -102,7 +119,7 @@
   }
 
   .edit-bid-modal .modal-body {
-    background: #f8fafc;
+    background: var(--surface-alt);
     padding: 0;
   }
 
@@ -116,7 +133,7 @@
 
   .panel-section {
     padding: 20px 0;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--border);
   }
 
   .panel-section:last-of-type {
@@ -125,8 +142,9 @@
   }
 
   .panel-section .form-section-description {
+    font-family: 'Inter', sans-serif;
     font-size: 0.94rem;
-    color: #64748b;
+    color: var(--text-secondary);
     margin-bottom: 16px;
     line-height: 1.6;
   }
@@ -144,11 +162,12 @@
   }
 
   .form-section-title {
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text-primary);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--gold);
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.1em;
     margin-bottom: 1.25rem;
     padding-bottom: 0.75rem;
     border-bottom: 2px solid var(--secondary);
@@ -170,8 +189,9 @@
   }
 
   .form-label {
-    font-size: 0.875rem;
-    font-weight: 500;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
     color: var(--text-primary);
     margin-bottom: 0.5rem;
     letter-spacing: 0.3px;
@@ -180,20 +200,20 @@
   .form-control,
   .form-select {
     padding: 0.75rem 0.875rem;
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border: 1.5px solid var(--border);
+    border-radius: 0.6rem;
     font-size: 0.95rem;
-    font-family: inherit;
+    font-family: 'Inter', sans-serif;
     color: var(--text-primary);
-    background: white;
-    transition: all 0.2s;
+    background: var(--surface);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
 
   .form-control:focus,
   .form-select:focus {
     outline: none;
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.18);
   }
 
   .form-control::placeholder {
@@ -245,44 +265,44 @@
   .btn {
     padding: 0.75rem 1.5rem;
     border: none;
-    border-radius: 0.5rem;
-    font-size: 0.95rem;
-    font-weight: 500;
+    border-radius: 0.6rem;
+    font-size: 0.9rem;
+    font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.05s ease;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    font-family: inherit;
+    font-family: 'Inter', sans-serif;
   }
 
   .btn-primary {
-    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-    color: white;
+    background: var(--gold);
+    color: var(--primary);
   }
 
   .btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    background: var(--gold-light);
   }
 
   .btn-secondary {
     background: var(--secondary);
     color: var(--text-primary);
-    border: 1px solid var(--border);
+    border: 1.5px solid var(--border);
   }
 
   .btn-secondary:hover {
-    background: #e5e7eb;
+    background: var(--surface-alt);
     border-color: var(--text-secondary);
   }
 
   .existing-attachments {
     background: var(--secondary);
     padding: 1rem;
-    border-radius: 0.5rem;
+    border-radius: 0.75rem;
     margin-top: 1rem;
+    border-left: 3px solid var(--gold);
   }
 
   .existing-attachments ul {
@@ -303,12 +323,12 @@
   .existing-attachments a {
     color: var(--primary);
     text-decoration: none;
-    font-weight: 500;
+    font-weight: 600;
     transition: color 0.2s;
   }
 
   .existing-attachments a:hover {
-    color: var(--primary-dark);
+    color: var(--gold);
     text-decoration: underline;
   }
 
@@ -316,16 +336,16 @@
     display: flex;
     gap: 14px;
     padding: 20px 0 20px;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--border);
     margin-bottom: 20px;
   }
 
   .rfq-option {
     flex: 1;
     padding: 18px 20px;
-    border: 1px solid #cbd5e1;
+    border: 1.5px solid var(--border);
     border-radius: 14px;
-    background: white;
+    background: var(--surface);
     cursor: pointer;
     transition: all 0.25s ease;
     min-height: 106px;
@@ -337,26 +357,29 @@
 
   .rfq-option strong {
     display: block;
-    font-size: 1rem;
-    color: #0f172a;
+    font-family: 'Source Serif 4', serif;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-primary);
   }
 
   .rfq-option span {
     display: block;
-    font-size: 0.92rem;
-    color: #475569;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
     line-height: 1.4;
   }
 
   .rfq-option.active {
-    border-color: #2563eb;
-    box-shadow: 0 10px 30px rgba(37, 99, 235, 0.12);
-    background: #eff6ff;
+    border-color: var(--gold);
+    box-shadow: 0 10px 30px rgba(var(--accent-rgb), 0.18);
+    background: rgba(var(--accent-rgb), 0.08);
   }
 
   .form-section-description {
     font-size: 0.92rem;
-    color: #475569;
+    color: var(--text-secondary);
     margin-bottom: 1rem;
     line-height: 1.6;
   }
@@ -377,7 +400,7 @@
 
   .form-section-description {
     font-size: 0.92rem;
-    color: #475569;
+    color: var(--text-secondary);
     margin-bottom: 1rem;
     line-height: 1.5;
   }
@@ -393,18 +416,18 @@
   }
 
   .file-upload-zone:hover {
-    border-color: var(--primary);
-    background: #f3f4f6;
+    border-color: var(--gold);
+    background: var(--surface-alt);
   }
 
   .file-upload-zone.drag-over {
-    border-color: var(--primary);
-    background: rgba(37, 99, 235, 0.05);
+    border-color: var(--gold);
+    background: rgba(var(--accent-rgb), 0.08);
   }
 
   .file-list {
     margin-top: 1rem;
-    background: white;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 0.5rem;
     max-height: 300px;
@@ -468,9 +491,9 @@
 </style>
 
 {% if not edit_mode %}
-<div class="back-link" onclick="window.history.back(); return false;">
+<a href="#" class="back-link" data-fallback-url="{{ url_for('bid_monitoring') }}">
   ← Back to list
-</div>
+</a>
 
 <div class="page-header">
   <h1 class="page-title">{{ 'Edit Bid' if edit_mode else 'Add New Bid' }}</h1>
@@ -482,7 +505,7 @@
 <div class="modal fade edit-bid-modal" id="editBidModal" tabindex="-1" aria-labelledby="editBidModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
     <div class="modal-content">
-      <div class="modal-header" style="background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: white; border-bottom: 0;">
+      <div class="modal-header" style="background: linear-gradient(165deg, var(--primary-color) 0%, var(--primary-dark) 55%, var(--primary-darker) 100%); color: white; border-bottom: 0;">
         <div>
           <h5 class="modal-title" id="editBidModalLabel">Edit Bid</h5>
           <div class="modal-subtitle" style="font-size: 0.95rem; opacity: 0.85; margin-top: 0.25rem;">Update the bid details using the same modal layout as Add Bid.</div>
@@ -490,7 +513,7 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-0">
-        <form method="post" action="{{ form_action }}" enctype="multipart/form-data" id="bidForm">
+        <form method="post" action="{{ form_action }}" enctype="multipart/form-data" id="bidForm" autocomplete="off" data-preserve-form-values="{{ 'true' if preserve_form_values else 'false' }}" data-edit-mode="{{ 'true' if edit_mode else 'false' }}">
           <div class="modal-panel">
             <div class="modal-panel-steps">
 {% endif %}
@@ -502,7 +525,7 @@
   </div>
 
   <div class="form-body">
-    <form method="post" action="{{ form_action }}" enctype="multipart/form-data" id="bidForm">
+    <form method="post" action="{{ form_action }}" enctype="multipart/form-data" id="bidForm" autocomplete="off" data-preserve-form-values="{{ 'true' if preserve_form_values else 'false' }}" data-edit-mode="{{ 'true' if edit_mode else 'false' }}">
 {% endif %}
 
       <!-- RFQ Source Type Selector -->
@@ -579,13 +602,12 @@
             <input type="text" name="control_number" class="form-control" value="{{ form_data.get('control_number') or '' }}">
           </div>
           <div class="form-group">
+            <label class="form-label">Trade Agreement</label>
+            <input type="text" name="trade_agreement" class="form-control" value="{{ form_data.get('trade_agreement') or 'Implementing Rules and Regulations' }}" placeholder="e.g., Implementing Rules and Regulations">
+          </div>
+          <div class="form-group">
             <label class="form-label">Procurement Mode</label>
-            <select name="procurement_mode" class="form-select">
-              <option value="">Select mode</option>
-              <option value="Small Value Procurement" {% if form_data.get('procurement_mode') == 'Small Value Procurement' %}selected{% endif %}>Small Value Procurement</option>
-              <option value="Public Bidding" {% if form_data.get('procurement_mode') == 'Public Bidding' %}selected{% endif %}>Public Bidding</option>
-              <option value="Negotiated Procurement" {% if form_data.get('procurement_mode') == 'Negotiated Procurement' %}selected{% endif %}>Negotiated Procurement</option>
-            </select>
+            <input type="text" name="procurement_mode" class="form-control" value="{{ form_data.get('procurement_mode') or '' }}" placeholder="e.g., Public Bidding, Small Value Procurement">
           </div>
           <div class="form-group">
             <label class="form-label">Delivery / Project Location</label>
@@ -644,8 +666,12 @@
             <input type="number" name="days_remaining" class="form-control" value="{{ form_data.get('days_remaining') or '' }}" readonly>
           </div>
           <div class="form-group">
+            <label class="form-label">Date Monitored</label>
+            <input type="date" name="date_monitored" class="form-control" value="{{ form_data.get('date_monitored') or '' }}">
+          </div>
+          <div class="form-group">
             <label class="form-label">Date Submitted</label>
-            <input type="date" name="date_submitted" class="form-control" value="{{ form_data.get('date_submitted') or '' }}" readonly>
+            <input type="date" name="date_submitted" class="form-control" value="{{ form_data.get('date_submitted') or '' }}">
           </div>
         </div>
       </div>
@@ -694,7 +720,7 @@
             <select name="result" class="form-select">
               <option value="">Select result</option>
               {% for value in ['Won', 'Lost', 'Cancelled', 'Pending'] %}
-                <option value="{{ value }}" {% if form_data.get('result') == value %}selected{% endif %}>{{ value }}</option>
+                <option value="{{ value }}" {% if (form_data.get('result') or '') == value %}selected{% endif %}>{{ value }}</option>
               {% endfor %}
             </select>
           </div>
@@ -728,8 +754,9 @@
         <div class="form-grid full">
           <div class="form-group">
             <label class="form-label">Upload Supporting Files</label>
-            <input type="file" name="attachments" class="form-control" multiple>
+            <input id="fileInput" type="file" name="attachments" class="form-control" multiple>
             <div class="form-text">Upload PDF, JPG, PNG, DOCX, or XLSX files as needed.</div>
+            <div id="fileList" class="file-list" style="display:none; margin-top:0.75rem;"></div>
           </div>
         </div>
         {% if edit_mode and bid and bid.attachments %}
@@ -737,7 +764,10 @@
           <label class="form-label">Existing Attachments</label>
           <ul>
             {% for filename in bid.attachments.split(';') %}
-              <li><a href="{{ url_for('uploaded_file', filename=filename) }}" target="_blank">📎 {{ filename }}</a></li>
+              <li style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                <a href="{{ url_for('uploaded_file', filename=filename) }}" target="_blank">📎 {{ filename }}</a>
+                <button type="button" class="file-item-remove" data-filename="{{ filename | e }}" onclick="markAttachmentForRemoval(event)">Remove</button>
+              </li>
             {% endfor %}
           </ul>
         </div>
@@ -764,6 +794,10 @@
           <div class="form-group">
             <label class="form-label">Company Address</label>
             <input type="text" name="company_address" class="form-control" value="{{ form_data.get('company_address') or '' }}" placeholder="Supplier address">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Delivery / Project Location</label>
+            <input type="text" name="delivery_location" class="form-control" value="{{ form_data.get('delivery_location') or '' }}" placeholder="Enter delivery or project location">
           </div>
           <div class="form-group">
             <label class="form-label">Contact Email</label>
@@ -866,6 +900,25 @@
     updateFileList();
   }
 
+  function markAttachmentForRemoval(event) {
+    const button = event.currentTarget;
+    const filename = button.dataset.filename;
+    if (!filename || !confirm('Remove this attachment?')) {
+      return;
+    }
+
+    const listItem = button.closest('li');
+    const hiddenInput = document.createElement('input');
+    hiddenInput.type = 'hidden';
+    hiddenInput.name = 'remove_attachment';
+    hiddenInput.value = filename;
+    document.getElementById('bidForm').appendChild(hiddenInput);
+
+    if (listItem) {
+      listItem.remove();
+    }
+  }
+
   function handleFiles(files) {
     for (let file of files) {
       if (file.size > 52428800) { // 50MB
@@ -877,27 +930,65 @@
     updateFileList();
   }
 
+  function resetBidForm() {
+    const form = document.getElementById('bidForm');
+    if (!form) return;
+
+    form.reset();
+    form.querySelectorAll('input, select, textarea').forEach((field) => {
+      if (field.type === 'radio' || field.type === 'checkbox') {
+        field.checked = false;
+      } else if (field.type === 'file') {
+        field.value = '';
+      } else if (field.tagName === 'SELECT') {
+        field.selectedIndex = 0;
+      } else {
+        field.value = '';
+      }
+    });
+
+    document.querySelectorAll('.panel-online').forEach((section) => {
+      section.classList.remove('hidden');
+      section.classList.add('show');
+    });
+    document.querySelectorAll('.panel-walkin').forEach((section) => {
+      section.classList.remove('show');
+      section.classList.add('hidden');
+    });
+    document.querySelectorAll('.system-type-field').forEach((field) => {
+      field.style.display = 'block';
+    });
+    document.querySelectorAll('.rfq-option').forEach((option) => option.classList.remove('active'));
+    const onlineOption = document.querySelector('.rfq-option[data-value="online"]');
+    if (onlineOption) {
+      onlineOption.classList.add('active');
+    }
+    const onlineRadio = document.querySelector('input[name="rfq_source"][value="online"]');
+    if (onlineRadio) {
+      onlineRadio.checked = true;
+    }
+    selectedFiles.clear();
+    updateFileList();
+  }
+
   function submitForm() {
     const form = document.getElementById('bidForm');
-    if (selectedFiles.size === 0) {
-      form.submit();
-      return;
-    }
-
     const formData = new FormData(form);
-    
+    formData.delete('attachments');
+
     selectedFiles.forEach((file) => {
       formData.append('file_attachments', file);
     });
 
     fetch(form.action, {
       method: 'POST',
-      body: formData
+      body: formData,
+      credentials: 'same-origin'
     })
     .then(response => {
       if (response.ok) {
         if (response.redirected) {
-          window.location.href = response.url;
+          window.location.replace(response.url);
         } else {
           window.location.reload();
         }
@@ -950,6 +1041,29 @@
       });
     });
 
+    const form = document.getElementById('bidForm');
+    const preserveFormValues = form && form.dataset.preserveFormValues === 'true';
+    const isEditMode = form && form.dataset.editMode === 'true';
+
+    if (!preserveFormValues && !isEditMode) {
+      resetBidForm();
+    }
+
+    window.setTimeout(() => {
+      if (!preserveFormValues && !isEditMode) {
+        resetBidForm();
+        setSource('online');
+      }
+    }, 120);
+
+    form?.querySelectorAll('input, select, textarea').forEach((field) => {
+      if (field.name === 'rfq_source') return;
+      if (field.type === 'hidden') return;
+      if (field.classList.contains('form-control') || field.classList.contains('form-select')) {
+        field.setAttribute('autocomplete', 'off');
+      }
+    });
+
     // initialize selected state for edit page
     const selectedValue = document.querySelector('input[name="rfq_source"]:checked');
     if (selectedValue) {
@@ -958,16 +1072,23 @@
       setSource('online');
     }
 
-    {% if edit_mode %}
-    const editBidModalEl = document.getElementById('editBidModal');
-    if (editBidModalEl) {
-      const editModal = new bootstrap.Modal(editBidModalEl);
-      editModal.show();
-      editBidModalEl.addEventListener('hidden.bs.modal', function () {
-        window.location.href = '{{ url_for("bid_detail", bid_id=bid.id) if edit_mode else url_for("bid_monitoring") }}';
-      });
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted && !preserveFormValues && !isEditMode) {
+        resetBidForm();
+        setSource('online');
+      }
+    });
+
+    if (isEditMode) {
+      const editBidModalEl = document.getElementById('editBidModal');
+      if (editBidModalEl) {
+        const editModal = new bootstrap.Modal(editBidModalEl);
+        editModal.show();
+        editBidModalEl.addEventListener('hidden.bs.modal', function () {
+          window.location.href = '{{ url_for("bid_detail", bid_id=bid.id) if edit_mode else url_for("bid_monitoring") }}';
+        });
+      }
     }
-    {% endif %}
 
     // File upload zone
     const fileUploadZone = document.getElementById('fileUploadZone');

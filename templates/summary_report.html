@@ -1,16 +1,13 @@
 {% extends 'base.html' %}
 {% block content %}
 <style>
-  * {
-    margin: 0;
+  .page-content {
+    margin: -1.2rem;
     padding: 0;
-    box-sizing: border-box;
-  }
-
-  body {
     font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background: #f3f6fb;
-    color: #1f2937;
+    background: var(--bg-light);
+    color: var(--text-dark);
+    min-height: calc(100vh - 4.2rem);
   }
 
   .container {
@@ -182,15 +179,16 @@
   }
 
   .report-title {
-    font-size: 30px;
-    font-weight: 800;
-    color: #111827;
-    letter-spacing: -0.02em;
+    font-family: var(--font-display, 'Source Serif 4', serif);
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--text-dark, #111827);
+    letter-spacing: -0.01em;
   }
 
   .report-sub {
     font-size: 14px;
-    color: #475569;
+    color: var(--text-light, #475569);
   }
 
   .report-header-actions {
@@ -216,9 +214,9 @@
   }
 
   .btn-primary {
-    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
     color: white;
-    box-shadow: 0 12px 24px rgba(99, 102, 241, 0.16);
+    box-shadow: 0 12px 24px rgba(var(--primary-rgb), 0.16);
   }
 
   .btn-primary:hover {
@@ -240,7 +238,7 @@
   }
 
   .btn-outline-primary {
-    color: #4338ca;
+    color: var(--primary-dark);
   }
 
   .report-summary {
@@ -275,8 +273,8 @@
     gap: 6px;
     padding: 10px 14px;
     border-radius: 999px;
-    background: #eef2ff;
-    color: #4338ca;
+    background: rgba(var(--primary-rgb), 0.08);
+    color: var(--primary-dark);
     font-size: 13px;
     font-weight: 700;
   }
@@ -331,8 +329,8 @@
   .row input:focus,
   .row select:focus {
     outline: none;
-    border-color: #6366f1;
-    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.12);
     background: white;
   }
 
@@ -350,6 +348,61 @@
     box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
     border: 1px solid #e2e8f0;
+  }
+
+  .summary-card-actions {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    justify-content: flex-end;
+    min-width: 180px;
+  }
+
+  .exclude-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    color: #334155;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .exclude-toggle {
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 700;
+    transition: all 0.2s ease;
+  }
+
+  .exclude-toggle:hover {
+    background: #f8fafc;
+  }
+
+  .summary-card.excluded {
+    opacity: 0.5;
+    filter: grayscale(100%);
+    background: #f8fafc;
+  }
+
+  .summary-card.excluded .summary-card-title,
+  .summary-card.excluded .summary-card-reference,
+  .summary-card.excluded .label,
+  .summary-card.excluded .value,
+  .summary-card.excluded .status-chip,
+  .summary-card.excluded .status-box {
+    color: #64748b !important;
+  }
+
+  .summary-card.excluded .exclude-toggle {
+    background: #f1f5f9;
+    color: #475569;
+    border-color: #cbd5e1;
   }
 
   .summary-card:hover {
@@ -377,7 +430,8 @@
   }
 
   .summary-card-reference {
-    font-size: 13px;
+    font-family: var(--font-mono, monospace);
+    font-size: 12px;
     color: #64748b;
     margin-top: 4px;
   }
@@ -446,12 +500,12 @@
     letter-spacing: 0.08em;
     font-size: 12px;
     margin-bottom: 16px;
-    background: #eef2ff;
+    background: rgba(var(--primary-rgb), 0.08);
     border: 1px solid #cbd5e1;
   }
 
   .status-box.new {
-    background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%);
+    background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary-color) 100%);
     color: #ffffff;
     border-color: transparent;
   }
@@ -492,7 +546,7 @@
   }
 
   .status-box.open {
-    background: linear-gradient(135deg, #4338ca 0%, #8b5cf6 100%);
+    background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary-color) 100%);
   }
 
   .status-box.pending {
@@ -613,22 +667,24 @@
     <div class="report-header-left">
       <img src="/static/philgeps.png" alt="logo"/>
       <div class="report-header-content">
-        <div class="report-title">Daily Bid Summary</div>
+        <div class="report-title">{% if report_type == 'weekly' %}Weekly Bid Summary{% else %}Daily Bid Summary{% endif %}</div>
         <div class="report-sub">Generated: {{ generated_at.strftime('%Y-%m-%d %H:%M') if generated_at else '' }}</div>
       </div>
     </div>
     {% if not pdf %}
     <div class="report-header-actions no-print">
-      <a href="{{ url_for('reports_summary_csv') }}?{{ request.query_string.decode('utf-8') }}" class="btn btn-outline-secondary">Download CSV</a>
-      <a href="{{ url_for('reports_summary_xlsx') }}?{{ request.query_string.decode('utf-8') }}" class="btn btn-outline-secondary">Download Excel</a>
-      <a href="{{ url_for('reports_summary_pdf') }}?{{ request.query_string.decode('utf-8') }}" class="btn btn-outline-secondary">Download PDF</a>
+      <a href="{{ url_for('reports_summary') }}?frequency=daily" class="btn btn-outline-secondary">Daily View</a>
+      <a href="{{ url_for('reports_summary') }}?frequency=weekly" class="btn btn-outline-secondary">Weekly View</a>
+      <a href="{{ url_for('reports_summary_csv') }}?{{ request.query_string.decode('utf-8') }}" class="btn btn-outline-secondary export-link" data-export-url="{{ url_for('reports_summary_csv') }}">Download CSV</a>
+      <a href="{{ url_for('reports_summary_xlsx') }}?{{ request.query_string.decode('utf-8') }}" class="btn btn-outline-secondary export-link" data-export-url="{{ url_for('reports_summary_xlsx') }}">Download Excel</a>
+      <a href="{{ url_for('reports_summary_pdf') }}?{{ request.query_string.decode('utf-8') }}" class="btn btn-outline-secondary export-link" data-export-url="{{ url_for('reports_summary_pdf') }}">Download PDF</a>
       <button class="btn btn-primary" onclick="window.print()">Print</button>
     </div>
     {% endif %}
   </div>
   {% endif %}
 
-  {% if not pdf and request.args.get('modal') != '1' %}
+  {% if not pdf %}
   <div class="report-summary no-print">
     <div class="summary-meta">
       <div class="summary-note">Showing {{ bids|length }} {{ 'bid' if bids|length == 1 else 'bids' }} in summary</div>
@@ -636,13 +692,33 @@
       <div class="summary-badge">Filters applied</div>
       {% endif %}
     </div>
+    <input type="hidden" id="excludeInput" value="{{ filters.get('exclude', '') }}">
+    <div class="exclude-summary">
+      <span id="excludeStatusText">Click a card to exclude it from downloads and print.</span>
+      <button type="button" id="clearExcludedBtn" class="btn btn-outline-secondary">Clear excluded bids</button>
+    </div>
   </div>
 
+  {% if request.args.get('modal') != '1' %}
   <div class="no-print filter-form">
     <form method="get" class="row g-2">
+      <input type="hidden" name="exclude" id="excludeFormInput" value="{{ filters.get('exclude', '') }}">
+      <input type="hidden" name="frequency" value="{{ report_type }}">
+      <div>
+        <label class="form-label">Date From</label>
+        <input type="date" name="date_from" value="{{ filters.get('date_from','') }}">
+      </div>
+      <div>
+        <label class="form-label">Date To</label>
+        <input type="date" name="date_to" value="{{ filters.get('date_to','') }}">
+      </div>
       <div>
         <label class="form-label">Date Added</label>
         <input type="date" name="date_added" value="{{ filters.get('date_added','') }}">
+      </div>
+      <div>
+        <label class="form-label">Week</label>
+        <input type="week" name="week" value="{{ filters.get('week','') }}">
       </div>
       <div>
         <label class="form-label">Closing Date</label>
@@ -675,6 +751,15 @@
           {% endfor %}
         </select>
       </div>
+      <div>
+        <label class="form-label">Result</label>
+        <select name="result">
+          <option value="">All Results</option>
+          {% for v in results %}
+          <option value="{{ v }}" {% if filters.get('result')==v %}selected{% endif %}>{{ v }}</option>
+          {% endfor %}
+        </select>
+      </div>
       <div style="align-self:end;">
         <button type="submit" class="btn btn-outline-primary">Apply Filters</button>
         <a href="{{ url_for('reports_summary') }}" class="btn btn-outline-secondary">Clear</a>
@@ -683,35 +768,214 @@
   </div>
   {% endif %}
 
-  {% if not bids %}
-  <div class="empty-state">No bids matched the selected filters.</div>
-  {% else %}
-  {% for bid in bids %}
-  <div class="summary-card">
-    <div class="summary-main">
-      <div class="summary-card-header">
-        <div>
-          <div class="summary-card-title">{{ bid.project_title or 'Untitled Bid' }}</div>
-          <div class="summary-card-reference">Ref: {{ bid.reference_number or '-' }} · {{ bid.system_type or '-' }} · {{ bid.category or '-' }}</div>
+  {% if report_type == 'weekly' %}
+    {% if grouped_weeks %}
+      {% for week_label, items in grouped_weeks.items() %}
+        <div style="font-weight:800; margin-top:16px; margin-bottom:8px;">{{ week_label }}</div>
+        <div class="weekly-table-container">
+          <table class="weekly-table" style="width:100%; border-collapse:collapse; margin-bottom:12px;">
+            <thead>
+              <tr>
+                <th style="border:1px solid #e2e8f0; padding:8px; text-align:left; width:14%;">DATE</th>
+                <th style="border:1px solid #e2e8f0; padding:8px; text-align:left; width:28%;">AGENCY</th>
+                <th style="border:1px solid #e2e8f0; padding:8px; text-align:right; width:12%;">ABC</th>
+                <th style="border:1px solid #e2e8f0; padding:8px; text-align:left; width:12%;">TYPE</th>
+                <th style="border:1px solid #e2e8f0; padding:8px; text-align:left; width:18%;">LOCATION</th>
+                <th style="border:1px solid #e2e8f0; padding:8px; text-align:left; width:12%;">DEADLINE</th>
+                <th style="border:1px solid #e2e8f0; padding:8px; text-align:left; width:10%;">RESULT</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for bid in items %}
+              <tr>
+                <td style="border:1px solid #e2e8f0; padding:8px;">{{ bid.date_monitored.strftime('%b %d, %Y') if bid.date_monitored else (bid.date_added.strftime('%b %d, %Y') if bid.date_added else '') }}</td>
+                <td style="border:1px solid #e2e8f0; padding:8px;">{{ bid.procuring_entity or '-' }}</td>
+                <td style="border:1px solid #e2e8f0; padding:8px; text-align:right;">{{ bid.abc_value | format_currency }}</td>
+                <td style="border:1px solid #e2e8f0; padding:8px;">{{ bid.procurement_mode or bid.system_type or '-' }}</td>
+                <td style="border:1px solid #e2e8f0; padding:8px;">{{ bid.delivery_location or bid.province or '-' }}</td>
+                <td style="border:1px solid #e2e8f0; padding:8px;">{{ bid.closing_date | format_date }}{% if bid.closing_time %} · {{ bid.closing_time | format_time }}{% endif %}</td>
+                <td style="border:1px solid #e2e8f0; padding:8px;">{{ bid.result or bid.status or '-' }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
         </div>
-        <span class="status-chip">{{ bid.priority_level or 'Normal' }}</span>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">No bids matched the selected filters.</div>
+    {% endif %}
+  {% else %}
+    {% if not bids %}
+    <div class="empty-state">No bids matched the selected filters.</div>
+    {% else %}
+    {% for bid in bids %}
+    <div class="summary-card{% if excluded_ids and bid.id in excluded_ids %} excluded{% endif %}" data-bid-id="{{ bid.id }}">
+      <div class="summary-main">
+        <div class="summary-card-header">
+          <div>
+            <div class="summary-card-title">{{ bid.project_title or 'Untitled Bid' }}</div>
+            <div class="summary-card-reference">Ref: {{ bid.reference_number or '-' }} · {{ bid.system_type or '-' }} · {{ bid.category or '-' }}</div>
+          </div>
+          <div class="summary-card-actions">
+            <span class="status-chip">{{ bid.priority_level or 'Normal' }}</span>
+            <button type="button" class="exclude-toggle no-print" data-bid-id="{{ bid.id }}">
+              {% if excluded_ids and bid.id in excluded_ids %}Include{% else %}Exclude{% endif %}
+            </button>
+          </div>
+        </div>
+        <div class="summary-row"><span class="label">Agency</span><span class="value">{{ bid.procuring_entity or '-' }}</span></div>
+        <div class="summary-row"><span class="label">ABC</span><span class="value currency">{{ bid.abc_value | format_currency }}</span></div>
+        <div class="summary-row"><span class="label">Type</span><span class="value">{{ bid.procurement_mode or '-' }}</span></div>
+        <div class="summary-row"><span class="label">Location</span><span class="value">{{ bid.delivery_location or '-' }}</span></div>
+        <div class="summary-row"><span class="label">Deadline</span><span class="value">{{ bid.closing_date | format_date }}{% if bid.closing_time %} · {{ bid.closing_time | format_time }}{% endif %}</span></div>
+        <div class="summary-row"><span class="label">Status</span><span class="value">{{ bid.status or '-' }}</span></div>
       </div>
-      <div class="summary-row"><span class="label">Agency</span><span class="value">{{ bid.procuring_entity or '-' }}</span></div>
-      <div class="summary-row"><span class="label">ABC</span><span class="value currency">{{ bid.abc_value | format_currency }}</span></div>
-      <div class="summary-row"><span class="label">Type</span><span class="value">{{ bid.procurement_mode or '-' }}</span></div>
-      <div class="summary-row"><span class="label">Location</span><span class="value">{{ bid.delivery_location or '-' }}</span></div>
-      <div class="summary-row"><span class="label">Deadline</span><span class="value">{{ bid.closing_date | format_date }}{% if bid.closing_time %} · {{ bid.closing_time | format_time }}{% endif %}</span></div>
-      <div class="summary-row"><span class="label">Status</span><span class="value">{{ bid.status or '-' }}</span></div>
-    </div>
-    <div class="summary-side">
-      <div class="status-panel">
-        <div class="status-box {% if bid.status %}{{ bid.status | lower }}{% endif %}">{{ bid.status or '-' }}</div>
-        <div class="status-chip">Deadline: {{ bid.closing_date | format_date }}</div>
+      <div class="summary-side">
+        <div class="status-panel">
+          <div class="status-box {% if bid.status %}{{ bid.status | lower }}{% endif %}">{{ bid.status or '-' }}</div>
+          <div class="status-chip">Deadline: {{ bid.closing_date | format_date }}</div>
+        </div>
       </div>
     </div>
-  </div>
-  {% endfor %}
+    {% endfor %}
+    {% endif %}
+  {% endif %}
   {% endif %}
 </div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const excludeInput = document.getElementById('excludeInput');
+    const excludeFormInput = document.getElementById('excludeFormInput');
+    const exportLinks = Array.from(document.querySelectorAll('.export-link'));
+    const excludeStatusText = document.getElementById('excludeStatusText');
+    const clearExcludedBtn = document.getElementById('clearExcludedBtn');
+    const summaryCards = Array.from(document.querySelectorAll('.summary-card'));
+    const excludedIds = new Set(
+      ((excludeInput && excludeInput.value) ? excludeInput.value.split(',') : window.location.search.replace(/^[?]/, '').split('&').filter(Boolean).reduce((acc, part) => {
+        const [key, value] = part.split('=');
+        if (key === 'exclude' && value) {
+          return acc.concat(decodeURIComponent(value).split(','));
+        }
+        return acc;
+      }, [])).map(id => id.trim()).filter(Boolean)
+    );
+
+    const buildQueryString = () => {
+      const params = new URLSearchParams(window.location.search);
+      const excludeValue = Array.from(excludedIds).filter(Boolean).join(',');
+      if (excludeValue) {
+        params.set('exclude', excludeValue);
+      } else {
+        params.delete('exclude');
+      }
+      return params.toString();
+    };
+
+    const updateExportLinks = () => {
+      const query = buildQueryString();
+      exportLinks.forEach(link => {
+        const base = link.dataset.exportUrl || link.getAttribute('href').split('?')[0];
+        link.setAttribute('href', base + (query ? `?${query}` : ''));
+      });
+    };
+
+    const updateStatus = () => {
+      const count = excludedIds.size;
+      if (excludeStatusText) {
+        excludeStatusText.textContent = count
+          ? `${count} bid${count === 1 ? '' : 's'} excluded from downloads and print.`
+          : 'Click a card to exclude it from downloads and print.';
+      }
+    };
+
+    const toggleExcluded = (bidId) => {
+      if (!bidId) return;
+      if (excludedIds.has(bidId)) {
+        excludedIds.delete(bidId);
+      } else {
+        excludedIds.add(bidId);
+      }
+      const updatedValue = Array.from(excludedIds).join(',');
+      if (excludeInput) {
+        excludeInput.value = updatedValue;
+      }
+      if (excludeFormInput) {
+        excludeFormInput.value = updatedValue;
+      }
+      updateExportLinks();
+      updateStatus();
+      if (window.history && window.history.replaceState) {
+        const baseUrl = window.location.pathname;
+        const query = buildQueryString();
+        window.history.replaceState(null, '', baseUrl + (query ? `?${query}` : ''));
+      }
+    };
+
+    const refreshCardStates = () => {
+      summaryCards.forEach(card => {
+        const bidId = card.dataset.bidId;
+        const button = card.querySelector('.exclude-toggle');
+        if (excludedIds.has(bidId)) {
+          card.classList.add('excluded');
+          if (button) button.textContent = 'Include';
+        } else {
+          card.classList.remove('excluded');
+          if (button) button.textContent = 'Exclude';
+        }
+      });
+    };
+
+    const handleCardToggle = (event) => {
+      const toggle = event.target.closest('.exclude-toggle');
+      const card = event.target.closest('.summary-card');
+      if (!card) return;
+      const bidId = card.dataset.bidId;
+      if (toggle) {
+        toggleExcluded(bidId);
+        refreshCardStates();
+      }
+    };
+
+    if (clearExcludedBtn) {
+      clearExcludedBtn.addEventListener('click', () => {
+        excludedIds.clear();
+        if (excludeInput) excludeInput.value = '';
+        if (excludeFormInput) excludeFormInput.value = '';
+        refreshCardStates();
+        updateExportLinks();
+        updateStatus();
+        if (window.history && window.history.replaceState) {
+          const baseUrl = window.location.pathname;
+          const query = buildQueryString();
+          window.history.replaceState(null, '', baseUrl + (query ? `?${query}` : ''));
+        }
+      });
+    }
+
+    document.body.addEventListener('click', function (event) {
+      if (event.target.closest('.summary-card') && !event.target.closest('a') && !event.target.closest('button.exclude-toggle')) {
+        const card = event.target.closest('.summary-card');
+        if (card) {
+          toggleExcluded(card.dataset.bidId);
+          refreshCardStates();
+        }
+      }
+    });
+
+    summaryCards.forEach(card => {
+      const button = card.querySelector('.exclude-toggle');
+      if (button) {
+        button.addEventListener('click', handleCardToggle);
+      }
+    });
+
+    if (exportLinks.length) {
+      updateExportLinks();
+    }
+    updateStatus();
+    refreshCardStates();
+  });
+</script>
 
 {% endblock %}

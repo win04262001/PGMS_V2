@@ -1,376 +1,944 @@
 {% extends 'base.html' %}
 {% block content %}
 <style>
-  * {
-    margin: 0;
+  html, body {
+    height: 100%;
+  }
+
+  /* The whole dashboard is locked to the viewport height so nothing
+     ever needs a page scroll. Individual cards get their own
+     overflow-y as a safety net only (e.g. if a list has many rows). */
+  .page-content {
+    margin: -1.75rem;
     padding: 0;
-    box-sizing: border-box;
-  }
-
-  body {
-    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-    color: #2c3e50;
-    min-height: 100vh;
-  }
-
-  .header {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    padding: 3rem 2rem;
-    margin-bottom: 2rem;
-    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
-  }
-
-  .header h1 {
-    font-size: 2rem;
-    font-weight: 700;
-    margin-bottom: 0.5rem;
-  }
-
-  .header p {
-    opacity: 0.9;
-    font-size: 1rem;
-  }
-
-  .button-group {
-    display: flex;
-    gap: 0.75rem;
-    margin-top: 1.5rem;
-  }
-
-  .btn {
-    padding: 0.625rem 1.25rem;
-    border: none;
-    border-radius: 0.5rem;
-    font-size: 0.95rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    text-decoration: none;
-    display: inline-block;
-  }
-
-  .btn-success {
-    background: #10b981;
-    color: white;
-  }
-
-  .btn-success:hover {
-    background: #059669;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
-  }
-
-  .btn-outline-secondary {
-    background: white;
-    color: #667eea;
-    border: 2px solid #667eea;
-  }
-
-  .btn-outline-secondary:hover {
-    background: #667eea;
-    color: white;
-  }
-
-  .container {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 0 1.5rem;
-  }
-
-  .stats-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 1.5rem;
-    margin-bottom: 2rem;
-  }
-
-  .stat-card {
-    display: block;
-    background: white;
-    padding: 1.5rem;
-    border-radius: 0.75rem;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    transition: all 0.3s ease;
-    cursor: pointer;
-  }
-
-  .stat-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
-  }
-
-  .stat-label {
-    font-size: 0.875rem;
-    color: #718096;
-    font-weight: 500;
-    margin-bottom: 0.5rem;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-  }
-
-  .stat-value {
-    font-size: 2rem;
-    font-weight: 700;
-    color: #667eea;
-  }
-
-  .section-title {
-    font-size: 1.25rem;
-    font-weight: 600;
-    margin-bottom: 1rem;
-    color: #2c3e50;
-  }
-
-  .card {
-    background: white;
-    border-radius: 0.75rem;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    margin-bottom: 2rem;
+    height: calc(100vh - 4.5rem);
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
   }
 
-  .card-header {
-    background: #f8fafb;
-    padding: 1.5rem;
-    border-bottom: 1px solid #e2e8f0;
+  .dash-container {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    max-width: 1500px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 1.25rem 1rem;
   }
 
-  .card-body {
-    padding: 1.5rem;
+  /* ---------- Compact top bar (was a tall hero header) ---------- */
+  .header {
+    background: linear-gradient(165deg, var(--primary-color) 0%, var(--primary-dark) 55%, var(--primary-darker) 100%);
+    color: white;
+    padding: 0.85rem 1.25rem;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
   }
 
-  .two-column {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 1.5rem;
+  .header::after {
+    content: "";
+    position: absolute;
+    top: -50px;
+    right: -50px;
+    width: 160px;
+    height: 160px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(var(--accent-rgb), 0.28) 0%, transparent 70%);
   }
 
-  .list-group {
-    list-style: none;
-    margin: 0;
-  }
-
-  .list-item {
-    padding: 1rem;
-    border-bottom: 1px solid #e2e8f0;
+  .header-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    position: relative;
+    z-index: 2;
+    max-width: 1500px;
+    margin: 0 auto;
   }
 
-  .list-item:last-child {
-    border-bottom: none;
+  .header-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-light);
+    margin-bottom: 0.1rem;
   }
+
+  .header h1 {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    position: relative;
+    z-index: 2;
+  }
+
+  .header-date {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: rgba(255, 255, 255, 0.65);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 0.4rem 0.75rem;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .btn-generate {
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 0.78rem;
+    color: white;
+    background: var(--accent-color);
+    border: none;
+    padding: 0.5rem 0.85rem;
+    border-radius: 8px;
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: 0 8px 18px rgba(var(--accent-rgb), 0.35);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .btn-generate:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px rgba(var(--accent-rgb), 0.42);
+    color: white;
+  }
+
+  /* ---------- Stat row: one line, no wrap ---------- */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.75rem;
+    margin: 0.75rem 0;
+    flex-shrink: 0;
+  }
+
+  .stat-card {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    background: var(--surface);
+    padding: 0.65rem 0.85rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 6px 16px rgba(55, 47, 148, 0.08);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+    min-width: 0;
+  }
+
+  .stat-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent-color);
+    box-shadow: 0 10px 22px rgba(55, 47, 148, 0.16);
+  }
+
+  .stat-icon {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: var(--surface-alt);
+    color: var(--primary-color);
+    display: grid;
+    place-items: center;
+    font-size: 0.9rem;
+  }
+
+  .stat-icon.warn { background: rgba(201, 162, 39, 0.16); color: #92720F; }
+  .stat-icon.ok   { background: rgba(47, 125, 90, 0.14);  color: #2F7D5A; }
+
+  .stat-body { flex: 1; min-width: 0; }
+
+  .stat-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+
+  .stat-label {
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    color: var(--text-light);
+    font-weight: 500;
+    margin-bottom: 0.1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .stat-value {
+    font-family: var(--font-mono);
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--primary-color);
+    line-height: 1;
+  }
+
+  .stat-foot {
+    font-size: 0.6rem;
+    color: var(--text-light);
+    margin-top: 0.15rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .trend-pill {
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    font-weight: 700;
+    padding: 0.1rem 0.4rem;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .trend-pill.up { background: rgba(47, 125, 90, 0.14); color: #2F7D5A; }
+  .trend-pill.down { background: rgba(206, 17, 38, 0.12); color: #CE1126; }
+  .trend-pill.flat { background: rgba(107, 114, 128, 0.14); color: #6B7280; }
+
+  /* ---------- Main area: fills whatever height remains ---------- */
+  .dash-main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .charts-row {
+    flex: 1.05;
+    min-height: 0;
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .recent-row {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+
+  .card {
+    background: var(--surface);
+    border-radius: 14px;
+    border: 1px solid var(--border-color);
+    box-shadow: 0 2px 10px rgba(55, 47, 148, 0.05);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .charts-row .card:nth-child(1) { flex: 1.25; }
+  .charts-row .card:nth-child(2) { flex: 0.95; }
+  .charts-row .card:nth-child(3) { flex: 0.9; }
+  .charts-row .card:nth-child(4) { flex: 0.9; }
+
+  .recent-row .card { flex: 1; }
+
+  .card-header {
+    background: var(--surface-alt);
+    padding: 0.55rem 0.85rem;
+    border-bottom: 1px solid var(--border-color);
+    flex-shrink: 0;
+  }
+
+  .card-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-dark);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .section-sub {
+    font-size: 0.66rem;
+    color: var(--text-light);
+    margin-top: 0.1rem;
+  }
+
+  .card-link {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--primary-color);
+    text-decoration: none;
+    white-space: nowrap;
+    padding-top: 0.1rem;
+  }
+
+  .card-link:hover { color: var(--accent-color); }
+
+  .card-body {
+    padding: 0.55rem 0.85rem;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .card-body.roomy { padding: 0.65rem 0.85rem; }
+  .card-body.flush { padding: 0; }
+
+  .chart-wrap {
+    position: relative;
+    height: 100%;
+    min-height: 70px;
+  }
+
+  .donut-wrap {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .donut-wrap .chart-wrap {
+    flex: 1;
+    min-height: 60px;
+  }
+
+  .donut-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-top: 0.4rem;
+    flex-shrink: 0;
+    max-height: 30%;
+    overflow-y: auto;
+  }
+
+  .donut-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.66rem;
+    color: var(--text-dark);
+  }
+
+  .donut-swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .donut-legend-name {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .donut-legend-pct {
+    font-family: var(--font-mono);
+    color: var(--text-light);
+    font-size: 0.62rem;
+  }
+
+  .dashboard-filter-bar {
+    display: flex;
+    align-items: end;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+    margin: 0.7rem 0 0.8rem;
+    padding: 0.8rem 0.9rem;
+    background: var(--surface);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(55, 47, 148, 0.04);
+  }
+
+  .filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 150px;
+  }
+
+  .filter-label {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .filter-field input {
+    min-height: 38px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: white;
+    color: var(--text-dark);
+    padding: 0.45rem 0.7rem;
+    font-size: 0.8rem;
+  }
+
+  .filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+  }
+
+  .btn-filter {
+    border: none;
+    background: var(--primary-color);
+    color: white;
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    font-weight: 600;
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+
+  .btn-clear {
+    text-decoration: none;
+    color: var(--primary-color);
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  .list-group { list-style: none; margin: 0; }
 
   .list-item-link {
-    padding: 1rem;
-    border-bottom: 1px solid #e2e8f0;
+    padding: 0.4rem 0.15rem;
+    border-bottom: 1px solid var(--border-color);
     display: flex;
     justify-content: space-between;
     align-items: center;
     text-decoration: none;
     color: inherit;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.15s ease;
   }
 
   .list-item-link:hover {
-    background: #f0f4ff;
-    transform: translateX(4px);
+    background: rgba(var(--primary-rgb), 0.04);
+    padding-left: 0.4rem;
   }
 
-  .list-item-link:last-child {
-    border-bottom: none;
+  .list-item-link:last-child { border-bottom: none; }
+
+  .list-item-name {
+    font-size: 0.78rem;
+    color: var(--text-dark);
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .badge {
+  .badge, .priority {
     display: inline-block;
-    background: #667eea;
-    color: white;
-    padding: 0.375rem 0.75rem;
+    font-family: var(--font-mono);
+    padding: 0.18rem 0.5rem;
     border-radius: 999px;
-    font-size: 0.8rem;
-    font-weight: 600;
+    font-size: 0.6rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    background: rgba(92, 101, 119, 0.12);
+    color: #5C6577;
   }
+
+  .badge-new              { background: rgba(55, 47, 148, 0.1);    color: #372F94; }
+  .badge-submitted        { background: rgba(6, 182, 212, 0.14);  color: #0E7490; }
+  .badge-for-canvass      { background: rgba(96, 165, 250, 0.16); color: #1D4ED8; }
+  .badge-awarded          { background: rgba(47, 125, 90, 0.14);  color: #2F7D5A; }
+  .badge-closed           { background: rgba(192, 57, 43, 0.12);  color: #C0392B; }
+  .badge-pending          { background: rgba(201, 162, 39, 0.16); color: #92720F; }
+  .badge-completed        { background: rgba(47, 125, 90, 0.14);  color: #2F7D5A; }
+  .badge-under-evaluation { background: rgba(201, 162, 39, 0.16); color: #92720F; }
+
+  .priority-high   { background: rgba(192, 57, 43, 0.12); color: #C0392B; }
+  .priority-urgent { background: #C0392B; color: #ffffff; }
+  .priority-medium { background: rgba(201, 162, 39, 0.16); color: #92720F; }
+  .priority-low    { background: rgba(92, 101, 119, 0.12); color: #5C6577; }
 
   .table-responsive {
-    overflow-x: auto;
+    overflow: auto;
+    height: 100%;
   }
 
-  table {
-    width: 100%;
-    border-collapse: collapse;
-  }
+  table { width: 100%; border-collapse: collapse; }
 
   thead tr {
-    background: #f8fafb;
-    border-bottom: 2px solid #e2e8f0;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    z-index: 1;
   }
 
   th {
-    padding: 1rem;
+    padding: 0.5rem 0.6rem;
     text-align: left;
     font-weight: 600;
-    color: #4a5568;
-    font-size: 0.875rem;
+    color: var(--text-light);
+    font-size: 0.62rem;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.06em;
+    font-family: var(--font-mono);
+    white-space: nowrap;
   }
 
   td {
-    padding: 1rem;
-    border-bottom: 1px solid #e2e8f0;
+    padding: 0.45rem 0.6rem;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.78rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 220px;
   }
 
-  tbody tr {
-    transition: background-color 0.2s ease;
+  td:first-child strong {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--primary-color);
   }
 
-  tbody tr:hover {
-    background-color: #f8fafb;
-    cursor: pointer;
-  }
+  tbody tr { transition: background-color 0.15s ease; }
+
+  tbody tr:hover { background-color: var(--surface-alt); cursor: pointer; }
 
   .empty-state {
     text-align: center;
-    padding: 3rem 1.5rem;
-    color: #718096;
+    padding: 1rem;
+    color: var(--text-light);
+    font-size: 0.78rem;
   }
 
-  .empty-state p {
-    margin: 0;
+  /* A fixed-height, no-scroll dashboard only makes sense with room to
+     breathe. Below this width, fall back to a normal stacked layout
+     that scrolls, so small screens stay usable. */
+  @media (max-width: 1100px) {
+    .page-content {
+      height: auto;
+      overflow: visible;
+      display: block;
+    }
+
+    .dash-container { display: block; padding: 0 1.25rem 1.5rem; }
+
+    .stats-grid { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+
+    .dash-main { display: block; }
+
+    .charts-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      margin-bottom: 1.25rem;
+    }
+
+    .charts-row .card { min-height: 260px; }
+
+    .recent-row { display: block; }
+
+    .recent-row .card { min-height: 320px; }
+
+    .card-body { overflow-y: visible; }
+
+    .table-responsive { overflow: visible; height: auto; }
   }
 
   @media (max-width: 768px) {
-    .header {
-      padding: 2rem 1.5rem;
-    }
-
-    .header h1 {
-      font-size: 1.5rem;
-    }
-
-    .button-group {
-      flex-direction: column;
-    }
-
-    .button-group a {
-      width: 100%;
-      text-align: center;
-    }
-
-    .stats-grid {
-      grid-template-columns: 1fr;
-      gap: 1rem;
-    }
-
-    table {
-      font-size: 0.875rem;
-    }
-
-    th, td {
-      padding: 0.75rem;
-    }
+    .header h1 { font-size: 1.05rem; }
+    .header-date { display: none; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
   }
 </style>
 
 <div class="header">
-  <div class="container">
-    <h1>Dashboard</h1>
-    <p>Overview of bids, requirements and upcoming deadlines</p>
+  <div class="header-top">
+    <div>
+      <p class="header-eyebrow">Procurement Watch</p>
+      <h1>Overview Dashboard</h1>
+    </div>
+    <div class="header-actions">
+      <span class="header-date">{{ today_display }}</span>
+      <a href="{{ url_for('reports_summary', frequency='weekly') }}" class="btn-generate">Weekly Report</a>
+    </div>
   </div>
 </div>
 
-<div class="container">
+<div class="dash-container">
+  <form class="dashboard-filter-bar" method="get" action="{{ url_for('dashboard') }}">
+    <div class="filter-field">
+      <label class="filter-label" for="date_from">From Date</label>
+      <input type="date" id="date_from" name="date_from" value="{{ date_from }}">
+    </div>
+    <div class="filter-field">
+      <label class="filter-label" for="date_to">To Date</label>
+      <input type="date" id="date_to" name="date_to" value="{{ date_to }}">
+    </div>
+    <div class="filter-field">
+      <label class="filter-label" for="selected_date">Single Date</label>
+      <input type="date" id="selected_date" name="selected_date" value="{{ selected_date }}">
+    </div>
+    <div class="filter-actions">
+      <button type="submit" class="btn-filter">Filter</button>
+      {% if date_from or date_to or selected_date %}
+      <a href="{{ url_for('dashboard') }}" class="btn-clear">Clear</a>
+      {% endif %}
+    </div>
+  </form>
+
   <!-- Statistics Cards -->
   <div class="stats-grid">
-    <div class="stat-card">
-      <div class="stat-label">Total Bids</div>
-      <div class="stat-value">{{ total_bids }}</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Requirements</div>
-      <div class="stat-value">{{ total_requirements }}</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Open / Active</div>
-      <div class="stat-value">{{ open_bids }}</div>
-    </div>
-    <a href="{{ url_for('bid_monitoring', closing_soon='true') }}" class="stat-card" style="text-decoration:none; color:inherit;">
-      <div class="stat-label">Closing Soon</div>
-      <div class="stat-value">{{ closing_soon }}</div>
+    <a href="{{ url_for('bid_monitoring') }}" class="stat-card">
+      <div class="stat-icon">📋</div>
+      <div class="stat-body">
+        <div class="stat-label">Total Bids</div>
+        <div class="stat-value">{{ total_bids }}</div>
+      </div>
     </a>
+    <a href="{{ url_for('requirements_list') }}" class="stat-card">
+      <div class="stat-icon">📄</div>
+      <div class="stat-body">
+        <div class="stat-label">Requirements</div>
+        <div class="stat-value">{{ total_requirements }}</div>
+      </div>
+    </a>
+    <div class="stat-card">
+      <div class="stat-icon ok">▣</div>
+      <div class="stat-body">
+        <div class="stat-top-row">
+          <div class="stat-label">Open / Active</div>
+          {% if bids_trend_pct is defined %}
+          <span class="trend-pill {{ 'up' if bids_trend_pct > 0 else ('down' if bids_trend_pct < 0 else 'flat') }}">
+            {{ '▲' if bids_trend_pct > 0 else ('▼' if bids_trend_pct < 0 else '—') }} {{ bids_trend_pct | abs }}%
+          </span>
+          {% endif %}
+        </div>
+        <div class="stat-value">{{ open_bids }}</div>
+        <div class="stat-foot">vs. previous 7 days</div>
+      </div>
+    </div>
+    <a href="{{ url_for('bid_monitoring', closing_soon='true') }}" class="stat-card">
+      <div class="stat-icon warn">⏳</div>
+      <div class="stat-body">
+        <div class="stat-label">Closing Soon</div>
+        <div class="stat-value">{{ closing_soon }}</div>
+        <div class="stat-foot">within 7 days</div>
+      </div>
+    </a>
+    <div class="stat-card">
+      <div class="stat-icon">📎</div>
+      <div class="stat-body">
+        <div class="stat-label">With Attachments</div>
+        <div class="stat-value">{{ with_attachments }}</div>
+        <div class="stat-foot">of {{ total_bids }} total bids</div>
+      </div>
+    </div>
   </div>
 
-  <!-- Status and Priority Breakdown -->
-  <div class="two-column">
-    <div class="card">
-      <div class="card-header">
-        <h3 class="section-title">Status Breakdown</h3>
+  <div class="dash-main">
+    <!-- Charts + Breakdown row -->
+    <div class="charts-row">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-row">
+            <div>
+              <h3 class="section-title">Bids Added — {{ chart_range_label }}</h3>
+            </div>
+            {% if filter_active %}
+            <span class="section-sub">Filtered view</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="card-body roomy">
+          <div class="chart-wrap">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
       </div>
-      <div class="card-body">
-        {% if status_counts %}
-        <ul class="list-group">
-          {% for status, count in status_counts.items() %}
-          <a href="{{ url_for('bid_monitoring', status=status or '') }}" class="list-item-link">
-            <span>{{ status or 'Unspecified' }}</span>
-            <span class="badge">{{ count }}</span>
-          </a>
-          {% endfor %}
-        </ul>
-        {% else %}
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-row">
+            <div>
+              <h3 class="section-title">Category Distribution</h3>
+            </div>
+          </div>
+        </div>
+        <div class="card-body roomy">
+          {% if category_labels %}
+          <div class="donut-wrap category-chart-wrap">
+            <div class="chart-wrap">
+              <canvas id="categoryChart"></canvas>
+            </div>
+            <div class="donut-legend" id="categoryLegend"></div>
+          </div>
+          {% else %}
+          <div class="empty-state">
+            <p>No category data available</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-row">
+            <div>
+              <h3 class="section-title">Status Breakdown</h3>
+            </div>
+            <a class="card-link" href="{{ url_for('bid_monitoring') }}">View all →</a>
+          </div>
+        </div>
+        <div class="card-body">
+          {% if status_counts %}
+          <ul class="list-group">
+            {% for status, count in status_counts.items() %}
+            <a href="{{ url_for('bid_monitoring', status=status or '') }}" class="list-item-link">
+              <span class="list-item-name">{{ status or 'Unspecified' }}</span>
+              <span class="badge badge-{{ (status or 'unspecified') | lower | replace(' ', '-') | replace('/', '-') }}">{{ count }}</span>
+            </a>
+            {% endfor %}
+          </ul>
+          {% else %}
           <div class="empty-state">
             <p>No status data available</p>
           </div>
-        {% endif %}
-      </div>
-    </div>
-
-
-  </div>
-
-  <!-- Recent Bids -->
-  <div class="card">
-    <div class="card-header">
-      <h3 class="section-title">Recent Bids</h3>
-    </div>
-    <div class="card-body">
-      {% if recent_bids %}
-      <div class="table-responsive">
-        <table>
-          <thead>
-            <tr>
-              <th>Reference #</th>
-              <th>Project</th>
-              <th>Entity</th>
-              <th>Status</th>
-              <th>Priority</th>
-              <th>Closing Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for bid in recent_bids %}
-            <tr onclick="location.href='{{ url_for('bid_detail', bid_id=bid.id) }}'">
-              <td><strong>{{ bid.reference_number }}</strong></td>
-              <td>{{ bid.project_title }}</td>
-              <td>{{ bid.procuring_entity }}</td>
-              <td>{{ bid.status or '-' }}</td>
-              <td>{{ bid.priority_level or '-' }}</td>
-              <td>{{ bid.closing_date | format_date }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      {% else %}
-        <div class="empty-state">
-          <p>No bids available yet</p>
+          {% endif %}
         </div>
-      {% endif %}
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-row">
+            <div>
+              <h3 class="section-title">Priority Breakdown</h3>
+            </div>
+            <a class="card-link" href="{{ url_for('bid_monitoring') }}">View all →</a>
+          </div>
+        </div>
+        <div class="card-body">
+          {% if priority_counts %}
+          <ul class="list-group">
+            {% for priority, count in priority_counts.items() %}
+            <a href="{{ url_for('bid_monitoring', priority=priority or '') }}" class="list-item-link">
+              <span class="list-item-name">{{ priority or 'Unspecified' }}</span>
+              <span class="priority priority-{{ (priority or 'low') | lower | replace(' ', '-') | replace('/', '-') }}">{{ count }}</span>
+            </a>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <div class="empty-state">
+            <p>No priority data available</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Bids -->
+    <div class="recent-row">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-row">
+            <div>
+              <h3 class="section-title">Recent Bids</h3>
+            </div>
+            <a class="card-link" href="{{ url_for('bid_monitoring') }}">View all →</a>
+          </div>
+        </div>
+        <div class="card-body flush">
+          {% if recent_bids %}
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Reference #</th>
+                  <th>Project</th>
+                  <th>Entity</th>
+                  <th>Status</th>
+                  <th>Priority</th>
+                  <th>Closing Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for bid in recent_bids %}
+                <tr onclick="location.href='{{ url_for('bid_detail', bid_id=bid.id) }}'">
+                  <td><strong>{{ bid.reference_number }}</strong></td>
+                  <td>{{ bid.project_title }}</td>
+                  <td>{{ bid.procuring_entity }}</td>
+                  <td>
+                    {% if bid.status %}
+                    <span class="badge badge-{{ bid.status | lower | replace(' ', '-') | replace('/', '-') }}">{{ bid.status }}</span>
+                    {% else %}-{% endif %}
+                  </td>
+                  <td>
+                    {% if bid.priority_level %}
+                    <span class="priority priority-{{ bid.priority_level | lower | replace(' ', '-') | replace('/', '-') }}">{{ bid.priority_level }}</span>
+                    {% else %}-{% endif %}
+                  </td>
+                  <td>{{ bid.closing_date | format_date }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-state">
+            <p>No bids available yet</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
     </div>
   </div>
 </div>
 
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const trendLabels = {{ trend_labels | tojson }};
+    const trendValues = {{ trend_values | tojson }};
+    const categoryLabels = {{ category_labels | tojson }};
+    const categoryValues = {{ category_values | tojson }};
+
+    const rootStyles = getComputedStyle(document.documentElement);
+    const accent = rootStyles.getPropertyValue('--accent-color').trim() || '#6C5CE0';
+    const accentRgb = rootStyles.getPropertyValue('--accent-rgb').trim() || '108,92,224';
+    const primary = rootStyles.getPropertyValue('--primary-color').trim() || '#372F94';
+    const textLight = rootStyles.getPropertyValue('--text-light').trim() || '#6B7280';
+    const borderColor = rootStyles.getPropertyValue('--border-color').trim() || '#E6E4F5';
+
+    const trendCanvas = document.getElementById('trendChart');
+    if (trendCanvas && trendValues.length) {
+      const ctx = trendCanvas.getContext('2d');
+      const gradient = ctx.createLinearGradient(0, 0, 0, 200);
+      gradient.addColorStop(0, `rgba(${accentRgb}, 0.28)`);
+      gradient.addColorStop(1, `rgba(${accentRgb}, 0.02)`);
+
+      new Chart(trendCanvas, {
+        type: 'bar',
+        data: {
+          labels: trendLabels,
+          datasets: [{
+            label: 'Bids added',
+            data: trendValues,
+            borderColor: accent,
+            backgroundColor: `rgba(${accentRgb}, 0.72)`,
+            borderWidth: 2,
+            borderRadius: 4,
+            borderSkipped: false,
+            barThickness: 14,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: primary,
+              padding: 8,
+              cornerRadius: 8,
+              titleFont: { family: 'IBM Plex Mono', size: 10 },
+              bodyFont: { family: 'IBM Plex Mono', size: 10 },
+            },
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: textLight, font: { size: 9, family: 'IBM Plex Mono' }, maxRotation: 0, autoSkip: true, maxTicksLimit: 6 },
+            },
+            y: {
+              beginAtZero: true,
+              ticks: { color: textLight, font: { size: 9, family: 'IBM Plex Mono' }, precision: 0, maxTicksLimit: 4 },
+              grid: { color: borderColor },
+            },
+          },
+        },
+      });
+    }
+
+    const categoryCanvas = document.getElementById('categoryChart');
+    if (categoryCanvas && categoryValues.length) {
+      const palette = [accent, primary, '#0E7490', '#2F7D5A', '#92720F', '#5C6577'];
+      new Chart(categoryCanvas, {
+        type: 'doughnut',
+        data: {
+          labels: categoryLabels,
+          datasets: [{
+            data: categoryValues,
+            backgroundColor: categoryLabels.map((_, i) => palette[i % palette.length]),
+            borderWidth: 2,
+            borderColor: '#ffffff',
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '68%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: primary,
+              padding: 8,
+              cornerRadius: 8,
+            },
+          },
+        },
+      });
+
+      const total = categoryValues.reduce((a, b) => a + b, 0) || 1;
+      const legend = document.getElementById('categoryLegend');
+      if (legend) {
+        legend.innerHTML = categoryLabels.map((label, i) => {
+          const pct = Math.round((categoryValues[i] / total) * 100);
+          const color = palette[i % palette.length];
+          return `<div class="donut-legend-item">
+                    <span class="donut-swatch" style="background:${color}"></span>
+                    <span class="donut-legend-name">${label}</span>
+                    <span class="donut-legend-pct">${pct}%</span>
+                  </div>`;
+        }).join('');
+      }
+    }
+
+  });
+</script>
 {% endblock %}

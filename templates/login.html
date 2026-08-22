@@ -1,29 +1,379 @@
 {% extends 'base.html' %}
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-6 col-lg-4">
-    <div class="card shadow-sm border-0">
-      <div class="card-body p-4 text-center">
-        <img src="{{ url_for('static', filename='philgeps.png') }}" alt="PhilGEPS Logo" class="img-fluid mb-3" style="max-width: 120px;">
-        <h2 class="h4 mb-3">Login</h2>
-        <p class="text-muted mb-4">Enter your credentials to access the PhilGEPS monitoring dashboard.</p>
-        <form method="post">
-          <div class="mb-3">
-            <label class="form-label">Username</label>
-            <input type="text" name="username" class="form-control" required autofocus>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  .pg-wrap {
+    --pg-navy: #0B1F3B;
+    --pg-navy-2: #14294F;
+    --pg-navy-3: #0D2748;
+    --pg-gold: #C9A227;
+    --pg-gold-light: #E4C874;
+    --pg-paper: #FBFAF7;
+    --pg-ink: #182238;
+    --pg-slate: #5C6577;
+    --pg-border: #E5E2D8;
+    --pg-green: #2F7D5A;
+
+    min-height: 80vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 20px;
+  }
+
+  .pg-card {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    max-width: 980px;
+    width: 100%;
+    background: #ffffff;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 30px 60px -24px rgba(11, 31, 59, 0.35), 0 0 0 1px rgba(11, 31, 59, 0.06);
+  }
+
+  /* ---------- Left panel: brand + live feed ---------- */
+  .pg-brand {
+    background: linear-gradient(165deg, var(--pg-navy) 0%, var(--pg-navy-2) 55%, var(--pg-navy-3) 100%);
+    color: #ffffff;
+    padding: 44px 40px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .pg-seal {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    margin-bottom: 20px;
+  }
+  .pg-seal img { width: 100%; height: 100%; object-fit: contain; }
+
+  .pg-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--pg-gold-light);
+    margin: 0 0 6px;
+  }
+
+  .pg-wordmark {
+    font-family: 'Source Serif 4', serif;
+    font-weight: 600;
+    font-size: 26px;
+    line-height: 1.15;
+    margin: 0 0 12px;
+  }
+
+  .pg-tagline {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.72);
+    margin: 0 0 32px;
+    max-width: 30ch;
+  }
+
+  .pg-feed {
+    margin-top: auto;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    padding-top: 20px;
+  }
+
+  .pg-feed-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.5);
+    margin: 0 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pg-feed-label::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #4ADE80;
+    box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
+  }
+
+  .pg-feed-mask {
+    position: relative;
+    height: 176px;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
+  }
+
+  .pg-feed-track {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    animation: pg-scroll 16s linear infinite;
+  }
+
+  @keyframes pg-scroll {
+    0%   { transform: translateY(0); }
+    100% { transform: translateY(-50%); }
+  }
+
+  .pg-entry {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+  }
+  .pg-entry-id { color: rgba(255, 255, 255, 0.85); }
+  .pg-entry-row { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+  .pg-entry-title { color: rgba(255, 255, 255, 0.55); font-family: 'Inter', sans-serif; font-size: 11px; }
+
+  .pg-pill {
+    font-family: 'Inter', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .pg-pill.posted  { background: rgba(74, 222, 128, 0.16); color: #86EFAC; }
+  .pg-pill.open    { background: rgba(201, 162, 39, 0.2);  color: var(--pg-gold-light); }
+  .pg-pill.awarded { background: rgba(255, 255, 255, 0.14); color: rgba(255,255,255,0.8); }
+
+  .pg-feed-note {
+    font-family: 'Inter', sans-serif;
+    font-size: 10.5px;
+    color: rgba(255, 255, 255, 0.35);
+    margin: 12px 0 0;
+  }
+
+  /* ---------- Right panel: sign-in form ---------- */
+  .pg-form-panel {
+    background: var(--pg-paper);
+    padding: 52px 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .pg-form-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--pg-gold);
+    margin: 0 0 10px;
+  }
+
+  .pg-heading {
+    font-family: 'Source Serif 4', serif;
+    font-weight: 600;
+    font-size: 28px;
+    color: var(--pg-ink);
+    margin: 0 0 8px;
+  }
+
+  .pg-subtext {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: var(--pg-slate);
+    margin: 0 0 28px;
+  }
+
+  .pg-field { margin-bottom: 18px; }
+
+  .pg-label {
+    display: block;
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--pg-ink);
+    margin-bottom: 6px;
+  }
+
+  .pg-input {
+    width: 100%;
+    font-family: 'Inter', sans-serif;
+    font-size: 14.5px;
+    color: var(--pg-ink);
+    background: #ffffff;
+    border: 1.5px solid var(--pg-border);
+    border-radius: 10px;
+    padding: 11px 13px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .pg-input:focus {
+    outline: none;
+    border-color: var(--pg-gold);
+    box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.18);
+  }
+
+  .pg-remember {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 26px;
+  }
+  .pg-remember input { accent-color: var(--pg-navy); width: 15px; height: 15px; }
+  .pg-remember label {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: var(--pg-slate);
+  }
+
+  .pg-submit {
+    width: 100%;
+    font-family: 'Inter', sans-serif;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #ffffff;
+    background: var(--pg-navy);
+    border: none;
+    border-radius: 10px;
+    padding: 13px;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.05s ease;
+  }
+  .pg-submit:hover { background: var(--pg-gold); color: var(--pg-navy); }
+  .pg-submit:active { transform: translateY(1px); }
+  .pg-submit:focus-visible { outline: 2px solid var(--pg-navy); outline-offset: 2px; }
+
+  .pg-footnote {
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    color: var(--pg-slate);
+    text-align: center;
+    margin: 22px 0 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pg-feed-track { animation: none; }
+  }
+
+  @media (max-width: 840px) {
+    .pg-card { grid-template-columns: 1fr; max-width: 460px; }
+    .pg-brand { padding: 32px 30px 26px; }
+    .pg-feed { display: none; }
+    .pg-form-panel { padding: 40px 32px 44px; }
+  }
+</style>
+
+<div class="pg-wrap">
+  <div class="pg-card">
+
+    <div class="pg-brand">
+      <div class="pg-seal">
+        <img src="{{ url_for('static', filename='philgeps.png') }}" alt="PhilGEPS Logo">
+      </div>
+      <p class="pg-eyebrow">Procurement Watch</p>
+      <h1 class="pg-wordmark">PhilGEPS&nbsp;Monitor</h1>
+      <p class="pg-tagline">Tracking public bids, awards, and notices as they're posted.</p>
+
+      <div class="pg-feed">
+        <p class="pg-feed-label">Live solicitation feed</p>
+        <div class="pg-feed-mask">
+          <div class="pg-feed-track">
+            <div class="pg-entry">
+              <div class="pg-entry-id">SB-2026-04-1188</div>
+              <div class="pg-entry-row">
+                <span class="pg-entry-title">Road maintenance, Region VII</span>
+                <span class="pg-pill posted">Posted</span>
+              </div>
+            </div>
+            <div class="pg-entry">
+              <div class="pg-entry-id">SB-2026-04-1187</div>
+              <div class="pg-entry-row">
+                <span class="pg-entry-title">Medical supplies, DOH-CO</span>
+                <span class="pg-pill open">Bid opening</span>
+              </div>
+            </div>
+            <div class="pg-entry">
+              <div class="pg-entry-id">SB-2026-04-1185</div>
+              <div class="pg-entry-row">
+                <span class="pg-entry-title">ICT equipment, DepEd</span>
+                <span class="pg-pill awarded">Awarded</span>
+              </div>
+            </div>
+            <div class="pg-entry">
+              <div class="pg-entry-id">SB-2026-04-1181</div>
+              <div class="pg-entry-row">
+                <span class="pg-entry-title">School building, Region IV-A</span>
+                <span class="pg-pill posted">Posted</span>
+              </div>
+            </div>
+            <!-- duplicate set for seamless loop -->
+            <div class="pg-entry" aria-hidden="true">
+              <div class="pg-entry-id">SB-2026-04-1188</div>
+              <div class="pg-entry-row">
+                <span class="pg-entry-title">Road maintenance, Region VII</span>
+                <span class="pg-pill posted">Posted</span>
+              </div>
+            </div>
+            <div class="pg-entry" aria-hidden="true">
+              <div class="pg-entry-id">SB-2026-04-1187</div>
+              <div class="pg-entry-row">
+                <span class="pg-entry-title">Medical supplies, DOH-CO</span>
+                <span class="pg-pill open">Bid opening</span>
+              </div>
+            </div>
+            <div class="pg-entry" aria-hidden="true">
+              <div class="pg-entry-id">SB-2026-04-1185</div>
+              <div class="pg-entry-row">
+                <span class="pg-entry-title">ICT equipment, DepEd</span>
+                <span class="pg-pill awarded">Awarded</span>
+              </div>
+            </div>
+            <div class="pg-entry" aria-hidden="true">
+              <div class="pg-entry-id">SB-2026-04-1181</div>
+              <div class="pg-entry-row">
+                <span class="pg-entry-title">School building, Region IV-A</span>
+                <span class="pg-pill posted">Posted</span>
+              </div>
+            </div>
           </div>
-          <div class="mb-3">
-            <label class="form-label">Password</label>
-            <input type="password" name="password" class="form-control" required>
-          </div>
-          <div class="form-check mb-3">
-            <input class="form-check-input" type="checkbox" name="remember" id="remember">
-            <label class="form-check-label" for="remember">Remember me</label>
-          </div>
-          <button type="submit" class="btn btn-primary w-100">Sign In</button>
-        </form>
+        </div>
+        <p class="pg-feed-note">Sample activity shown for illustration — sign in for live data.</p>
       </div>
     </div>
+
+    <div class="pg-form-panel">
+      <p class="pg-form-eyebrow">Sign in</p>
+      <h2 class="pg-heading">Welcome back</h2>
+      <p class="pg-subtext">Enter your credentials to open the dashboard.</p>
+
+      <form method="post">
+        <div class="pg-field">
+          <label class="pg-label" for="username">Username</label>
+          <input type="text" id="username" name="username" class="pg-input" required autofocus>
+        </div>
+        <div class="pg-field">
+          <label class="pg-label" for="password">Password</label>
+          <input type="password" id="password" name="password" class="pg-input" required>
+        </div>
+        <div class="pg-remember">
+          <input type="checkbox" name="remember" id="remember">
+          <label for="remember">Keep me signed in on this device</label>
+        </div>
+        <button type="submit" class="pg-submit">Sign In</button>
+      </form>
+
+      <p class="pg-footnote">Authorized personnel only.</p>
+    </div>
+
   </div>
 </div>
 {% endblock %}

@@ -14,6 +14,7 @@ class Bid(db.Model):
     delivery_location = db.Column(db.String(255), nullable=True)
     contact_person = db.Column(db.String(128), nullable=True)
     procurement_mode = db.Column(db.String(128), nullable=True)
+    trade_agreement = db.Column(db.String(255), nullable=True)
     date_created = db.Column(db.DateTime, nullable=True)
     procuring_entity = db.Column(db.String(255), nullable=True)
     project_title = db.Column(db.Text, nullable=True)

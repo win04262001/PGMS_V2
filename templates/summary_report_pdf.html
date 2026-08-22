@@ -20,8 +20,8 @@
   .container {
     max-width: 100%;
     margin: 0 auto;
-    padding: 24px 22px 28px;
-    background: white;
+    padding: 28px 24px 32px;
+    background: #ffffff;
   }
 
   .report-header {
@@ -29,8 +29,8 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 10px;
-    margin-bottom: 18px;
+    gap: 8px;
+    margin-bottom: 24px;
     text-align: center;
   }
 
@@ -38,7 +38,7 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: 4px;
   }
 
   .report-header-left img {
@@ -46,15 +46,17 @@
   }
 
   .report-title {
-    font-size: 28px;
+    font-size: 26px;
     font-weight: 800;
-    color: #111827;
-    margin-bottom: 4px;
+    color: #0f172a;
+    margin-bottom: 8px;
+    letter-spacing: -0.02em;
   }
 
   .report-sub {
-    font-size: 13px;
-    color: #475569;
+    font-size: 12px;
+    color: #64748b;
+    font-weight: 500;
   }
 
   .pdf-summary {
@@ -63,76 +65,86 @@
 
   .pdf-card-list {
     display: grid;
-    gap: 24px;
-    margin-top: 16px;
+    gap: 18px;
+    margin-top: 8px;
   }
 
   .pdf-card {
     border: 1px solid #e2e8f0;
-    border-radius: 18px;
-    padding: 18px 20px;
+    border-radius: 16px;
+    padding: 20px 22px;
     background: #ffffff;
     page-break-inside: avoid;
     break-inside: avoid;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
   }
 
   .pdf-card-title {
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 800;
-    color: #111827;
-    margin-bottom: 8px;
-    line-height: 1.25;
+    color: #0f172a;
+    margin-bottom: 6px;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
   }
 
   .pdf-card-metadata {
-    color: #475569;
-    font-size: 12px;
-    margin-bottom: 14px;
-    line-height: 1.5;
+    color: #64748b;
+    font-size: 11px;
+    margin-bottom: 12px;
+    line-height: 1.4;
     word-break: break-word;
+    font-weight: 500;
   }
 
   .pdf-card-header {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 18px;
+    gap: 20px;
     flex-wrap: wrap;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
   }
 
   .pdf-card-amount {
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
-    color: #111827;
+    color: #0f172a;
     text-align: right;
     flex-shrink: 0;
-    min-width: 120px;
+    min-width: 130px;
   }
 
   .pdf-card-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(160px, 1fr));
-    gap: 10px 24px;
+    grid-template-columns: repeat(2, minmax(150px, 1fr));
+    gap: 12px 24px;
   }
 
   .pdf-card-field {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     font-size: 12px;
     line-height: 1.5;
     color: #475569;
   }
 
   .pdf-field-label {
-    min-width: 95px;
+    min-width: 85px;
     font-weight: 700;
     color: #334155;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
   }
 
   .pdf-field-value {
     color: #111827;
     word-break: break-word;
+    font-weight: 500;
   }
 
   .empty-state {
